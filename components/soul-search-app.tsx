@@ -1,4 +1,5 @@
 'use client';
+import { useCanEdit } from "./research-access";
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 export default function SoulSearchApp() {
+  const canEdit = useCanEdit();
   const params = useSearchParams();
   const router = useRouter();
   const query = (params.get('q') || '').trim().slice(0, 200);
@@ -72,7 +74,7 @@ export default function SoulSearchApp() {
       {data && <><div className={s.wordList} aria-live="polite" aria-atomic="true">{suggestions.map(word => <button key={word.word} onClick={() => navigate(word.word, '')} title={`${word.count} forekomster i ${word.texts} tekster`}>{word.word}<span>{word.count.toLocaleString('da-DK')}</span></button>)}</div><p className={s.caption}>Et tilfældigt udvalg af op til 20 ord med mere end 20 forekomster i citater, spørgeskemasvar og Sjælemøde. Fyldeord og den faste sætningsstart er sorteret fra. Ordformer tælles hver for sig.</p>{!suggestions.length && <p>Der er endnu ingen ord med mere end 20 forekomster.</p>}</>}
     </section>}
     {query && <section className={s.results} aria-labelledby="search-results">
-      <nav className={s.filters} aria-label="Materialetype">{[['', 'Alt materiale'], ...Object.entries(SEARCH_SOURCES)].map(([key, label]) => <button key={key} aria-pressed={source === key} onClick={() => navigate(query, key)}>{label}</button>)}</nav>
+      <nav className={s.filters} aria-label="Materialetype">{[['', 'Alt materiale'], ...Object.entries(SEARCH_SOURCES).filter(([key]) => canEdit || key !== "source")].map(([key, label]) => <button key={key} aria-pressed={source === key} onClick={() => navigate(query, key)}>{label}</button>)}</nav>
       <h2 id="search-results" ref={resultsHeading} className={s.resultCount}>{data ? `${data.total.toLocaleString('da-DK')} ${data.total === 1 ? 'resultat' : 'resultater'} for »${query}«` : error ? 'Søgningen kunne ikke gennemføres' : 'Søger i materialet …'}</h2>
       {data?.results.map(result => <article key={result.id} className={s.result}>
         <p className={s.origin}>{SEARCH_SOURCES[result.source]}<span> / </span><Highlight text={result.context} query={query} /></p>
@@ -84,6 +86,6 @@ export default function SoulSearchApp() {
     </section>}
     {loading && <p className={s.status} role="status">{query ? 'Finder historier og ord …' : 'Samler ordene fra materialet …'}</p>}
     {error && <div className={s.empty} role="alert"><p>{error}</p><button onClick={() => setRetry(value => value + 1)}>Prøv igen <UiIcon name="refresh" /></button></div>}
-    <footer className={s.footer}><p>Citater · Den digitale sjæl · Sjælemøde · Kilderegister</p><p>I kilderegisteret søges kun i titel, forfatter og filnavn — ikke inde i PDF’er eller eksterne artikler.</p><Link href="/sjaelen/ordnetvaerk">Tag på Sjælerejse <UiIcon name="arrow" /></Link></footer>
+    <footer className={s.footer}><p>Citater · Den digitale sjæl · Sjælemøde{canEdit && " · Kilderegister"}</p>{canEdit && <p>I kilderegisteret søges kun i titel, forfatter og filnavn — ikke inde i PDF’er eller eksterne artikler.</p>}<Link href="/sjaelen/ordnetvaerk">Tag på Sjælerejse <UiIcon name="arrow" /></Link></footer>
   </div>;
 }

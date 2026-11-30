@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireResearchSession } from "@/lib/research-auth";
+import { requireResearchWriteSession } from "@/lib/research-auth";
 import { dbRequest } from "@/lib/server-db";
 import styles from "./statistics.module.css";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Statistik · Sjælen", robots: { index: false,
 type Day = { day: string; logins: number; unique_ips: number };
 type Stats = { total: number; unique_ips: number; last_30_days: number; unique_30_days: number; unknown_ips: number; first_login: string | null; days: Day[] };
 export default async function StatisticsPage() {
-  if (await requireResearchSession()) redirect("/login?next=/statistik");
+  if (await requireResearchWriteSession()) redirect("/");
   let stats: Stats;
   try { stats = await (await dbRequest("rpc/research_login_statistics", { method: "POST", body: "{}" })).json(); }
   catch { return <main className={styles.page}><h1>Login-statistik</h1><p>Statistikken kunne ikke hentes. Prøv at genindlæse siden.</p></main>; }

@@ -1,5 +1,5 @@
 import { parseSurveyAnswerKey } from "@/lib/quote-draft";
-import { requireResearchSession } from "@/lib/research-auth";
+import { requireResearchSession, requireResearchWriteSession } from "@/lib/research-auth";
 import { sourceConfig as config, sourceHeaders as headers } from "@/lib/server-db";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   const supabase = config();
   if (!supabase) return NextResponse.json({ error: "Citater er ikke sat op endnu." }, { status: 503 });
 
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   const supabase = config();
   if (!supabase) return NextResponse.json({ error: "Citater er ikke sat op endnu." }, { status: 503 });
   try {
@@ -126,7 +126,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   const supabase = config();
   if (!supabase) return NextResponse.json({ error: "Citater er ikke sat op endnu." }, { status: 503 });
   const id = request.nextUrl.searchParams.get("id") || "";

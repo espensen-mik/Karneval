@@ -183,3 +183,5 @@
 .quoteAction:disabled { opacity: .55; cursor: wait; }
 .quoteAction:focus-visible { outline: 3px solid #b82226; outline-offset: 4px; }
 @media (max-width: 700px) { .selectAnswer { padding: 12px 8px; } .answerText { font-size: 18px; } .answerAction { min-height: 40px; } }
+
+.readOnlyAnswer:disabled { opacity: 1; cursor: text; user-select: text; }

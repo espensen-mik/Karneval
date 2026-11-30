@@ -1,4 +1,5 @@
 "use client";
+import { useCanEdit } from "./research-access";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SURVEY_QUESTIONS, type SurveyResponse } from "@/lib/survey";
@@ -12,6 +13,7 @@ import type { VoiceTarget } from "@/lib/digital-voices";
 
 const date = (value: string) => new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Copenhagen" }).format(new Date(value));
 export default function DigitalSoulApp({ initialResponseId = "" }: { initialResponseId?: string }) {
+  const canEdit = useCanEdit();
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favoriteSaving, setFavoriteSaving] = useState<string | null>(null);
   const [favoriteError, setFavoriteError] = useState("");
@@ -93,14 +95,14 @@ export default function DigitalSoulApp({ initialResponseId = "" }: { initialResp
   const current = selected === null ? null : rows[selected];
   const currentResponseId = current?.id;
   useEffect(() => {
-    if (!currentResponseId) return;
+    if (!currentResponseId || !canEdit) return;
     const controller = new AbortController();
     setQuoteStatus(null);
     fetchJson<{ id: string; survey_answer_key: string }[]>(`/api/citater?survey_response=${encodeURIComponent(currentResponseId)}`, controller.signal)
       .then(items => setQuoteStatus({ response: currentResponseId, ids: Object.fromEntries(items.map(item => [item.survey_answer_key, item.id])), error: "" }))
       .catch(() => { if (!controller.signal.aborted) setQuoteStatus({ response: currentResponseId, ids: {}, error: "Citatstatus kunne ikke hentes." }); });
     return () => controller.abort();
-  }, [currentResponseId, quoteReload]);
+  }, [currentResponseId, quoteReload, canEdit]);
   const pageCount = Math.max(1, Math.ceil(matched / ARCHIVE_PAGE_SIZE));
   const pageNumbers = Array.from({ length: pageCount }, (_, index) => index).filter(index => pageCount <= 7 || index === 0 || index === pageCount - 1 || Math.abs(index - page) <= 1);
   const pending = loading || searchPending;
@@ -113,7 +115,7 @@ export default function DigitalSoulApp({ initialResponseId = "" }: { initialResp
     }
   }, [selected]);
   async function toggleFavorite(row: SurveyResponse) {
-    if (favoriteSaving) return;
+    if (!canEdit || favoriteSaving) return;
     setFavoriteSaving(row.id); setFavoriteError("");
     try {
       const response = await fetch("/api/den-digitale-sjael", {
@@ -131,6 +133,7 @@ export default function DigitalSoulApp({ initialResponseId = "" }: { initialResp
     finally { setFavoriteSaving(null); }
   }
   function favoriteButton(row: SurveyResponse, inReader = false) {
+    if (!canEdit) return row.is_favorite ? <span aria-label="Favorit"><UiIcon name="star" /></span> : null;
     return <button type="button" className={`${styles.favoriteButton}${inReader ? ` ${styles.readerFavorite}` : ""}`} aria-pressed={Boolean(row.is_favorite)} aria-label={`${row.is_favorite ? "Fjern fra" : "Tilføj til"} favoritter: ${row.first_name}, ${row.age} år`} title={row.is_favorite ? "Fjern favorit" : "Markér som favorit"} disabled={favoriteSaving !== null} onClick={() => { void toggleFavorite(row); }}><UiIcon name="star" /></button>;
   }
   function changePage(direction: number) { scrollToCollection.current = true; setPage(value => value + direction); }
@@ -180,11 +183,11 @@ export default function DigitalSoulApp({ initialResponseId = "" }: { initialResp
         <div className={styles.readerBar}><div className={styles.readerIdentity}><span>Besvarelse {page * ARCHIVE_PAGE_SIZE + (selected ?? 0) + 1} af {matched}</span><span className={styles.readerName}>{current.first_name} · {current.age} år</span></div><div className={styles.readerBarActions}>{favoriteButton(current, true)}<button className={styles.closeButton} onClick={() => dialog.current?.close()} aria-label="Luk besvarelse"><UiIcon name="close" /></button></div></div>
         <header className={styles.person}><span className={styles.eyebrow}>ET MENNESKES KARNEVAL</span><h2 id="response-title" ref={readerTitle} tabIndex={-1}>{current.first_name}<span>{current.age} år</span></h2><dl><div><dt>Modtaget</dt><dd>{date(current.created_at)}</dd></div><div><dt>Postnummer</dt><dd>{current.postal_code}</dd></div><div><dt>Deltaget</dt><dd>Cirka {current.participations} gange</dd></div></dl></header>
         {quoteStatus?.response === current.id && quoteStatus.error && <p className={styles.notice} role="alert">{quoteStatus.error} <button className={styles.textButton} onClick={() => setQuoteReload(value => value + 1)}>Prøv igen</button></p>}
-        {favoriteError && <p className={styles.notice} role="alert">{favoriteError}</p>}<article className={styles.answers}>{SURVEY_QUESTIONS.filter(question => question.id !== "words" || current.answers.words?.length).map((question, index) => <section key={question.id}><h3><span>{String(index + 1).padStart(2, "0")}</span>{question.title}</h3><div>{current.answers[question.id]?.length ? current.answers[question.id].map((answer, i) => <div key={i}><button className={styles.selectAnswer} aria-label={`Tilføj svar ${i + 1} til SJÆL: ${question.title}`} onClick={() => setVoiceTarget({ response_id: current.id, question_id: question.id, answer_index: i, text: answer })}><span className={styles.answerText}>{question.kind === "sentences" ? "Aalborg Karneval er… " : ""}{answer}</span><span className={styles.answerAction}>Tilføj til SJÆL <UiIcon name="arrow" /></span></button>{current.publication_permission && <button type="button" className={styles.quoteAction} disabled={quoteStatus?.response !== current.id || Boolean(quoteStatus.error)} onClick={() => { const key = surveyAnswerKey(current.id, question.id, i); const existing = quoteStatus?.ids[key]; if (existing) { window.location.assign(`/citater#citat-${existing}`); return; } try { sessionStorage.setItem(QUOTE_DRAFT_KEY, JSON.stringify({ ...surveyQuoteDraft(answer, current.first_name, current.age, question.kind === "sentences"), survey_answer_key: key })); window.location.assign("/citater?opret=1"); } catch { setNotice("Citatet kunne ikke overføres. Prøv at tillade browserens lokale lager."); } }}>{quoteStatus?.response !== current.id ? <><UiIcon name="message" />Tjekker citatstatus…</> : quoteStatus.ids[surveyAnswerKey(current.id, question.id, i)] ? <>Allerede tilføjet · Se citat <UiIcon name="check" /></> : <><UiIcon name="message" />Tilføj som citat</>}</button>}</div>) : <p className={styles.unanswered}>Ikke besvaret</p>}</div></section>)}</article>
+        {favoriteError && <p className={styles.notice} role="alert">{favoriteError}</p>}<article className={styles.answers}>{SURVEY_QUESTIONS.filter(question => question.id !== "words" || current.answers.words?.length).map((question, index) => <section key={question.id}><h3><span>{String(index + 1).padStart(2, "0")}</span>{question.title}</h3><div>{current.answers[question.id]?.length ? current.answers[question.id].map((answer, i) => <div key={i}><button disabled={!canEdit} className={`${styles.selectAnswer}${!canEdit ? ` ${styles.readOnlyAnswer}` : ""}`} aria-label={canEdit ? `Tilføj svar ${i + 1} til SJÆL: ${question.title}` : undefined} onClick={() => setVoiceTarget({ response_id: current.id, question_id: question.id, answer_index: i, text: answer })}><span className={styles.answerText}>{question.kind === "sentences" ? "Aalborg Karneval er… " : ""}{answer}</span>{canEdit && <span className={styles.answerAction}>Tilføj til SJÆL <UiIcon name="arrow" /></span>}</button>{canEdit && current.publication_permission && <button type="button" className={styles.quoteAction} disabled={quoteStatus?.response !== current.id || Boolean(quoteStatus.error)} onClick={() => { const key = surveyAnswerKey(current.id, question.id, i); const existing = quoteStatus?.ids[key]; if (existing) { window.location.assign(`/citater#citat-${existing}`); return; } try { sessionStorage.setItem(QUOTE_DRAFT_KEY, JSON.stringify({ ...surveyQuoteDraft(answer, current.first_name, current.age, question.kind === "sentences"), survey_answer_key: key })); window.location.assign("/citater?opret=1"); } catch { setNotice("Citatet kunne ikke overføres. Prøv at tillade browserens lokale lager."); } }}>{quoteStatus?.response !== current.id ? <><UiIcon name="message" />Tjekker citatstatus…</> : quoteStatus.ids[surveyAnswerKey(current.id, question.id, i)] ? <>Allerede tilføjet · Se citat <UiIcon name="check" /></> : <><UiIcon name="message" />Tilføj som citat</>}</button>}</div>) : <p className={styles.unanswered}>Ikke besvaret</p>}</div></section>)}</article>
         <footer className={styles.readerFooter}><p>{current.publication_permission ? "Må citeres med fornavn og alder." : "Må ikke citeres offentligt."}<br />{current.contact_permission ? "Har sagt ja til senere kontakt." : "Ønsker ikke senere kontakt."}</p><div><button className={styles.outlineButton} disabled={page === 0 && selected === 0} onClick={() => move(-1)}>← Forrige svar</button><button className={styles.readButton} disabled={page * ARCHIVE_PAGE_SIZE + (selected ?? 0) + 1 >= matched} onClick={() => move(1)}>Næste svar →</button></div><button className={styles.textButton} onClick={() => dialog.current?.close()}>Tilbage til overblikket</button>
         </footer>
       </div>}
-      {voiceTarget && <VoicePicker key={`${voiceTarget.response_id}:${voiceTarget.question_id}:${voiceTarget.answer_index}`} target={voiceTarget} onClose={() => setVoiceTarget(null)} onSaved={() => setNotice("Temaerne er gemt i Udvalgte stemmer.")} />}
+      {canEdit && voiceTarget && <VoicePicker key={`${voiceTarget.response_id}:${voiceTarget.question_id}:${voiceTarget.answer_index}`} target={voiceTarget} onClose={() => setVoiceTarget(null)} onSaved={() => setNotice("Temaerne er gemt i Udvalgte stemmer.")} />}
     </dialog>
   </div>;
 }

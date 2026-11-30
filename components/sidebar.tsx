@@ -1,5 +1,6 @@
 "use client";
 
+import { useCanEdit } from "./research-access";
 import UiIcon, { type IconName } from "./ui-icon";
 import Link from "next/link";
 import { WORKSHOP_PAGES } from "@/lib/workshop";
@@ -18,6 +19,7 @@ const links = [
 ];
 
 export default function Sidebar() {
+  const canEdit = useCanEdit();
   const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -30,7 +32,7 @@ export default function Sidebar() {
         </span>
       </Link>
       <nav className="primary-nav" aria-label="Hovedmenu">
-        {links.map((link) => {
+        {links.filter(link => canEdit || link.href !== "/kilder").map((link) => {
           const active = link.href === "/" ? pathname === "/" : link.href === "/sjaelen/soeg" ? pathname.startsWith("/sjaelen/") : pathname.startsWith(link.href);
           return (
             <Fragment key={link.href}><Link className={`${active ? "nav-link active" : "nav-link"}${link.href === "/sjaelen/soeg" ? " nav-soul" : ""}`} href={link.href}>
@@ -42,9 +44,9 @@ export default function Sidebar() {
             {link.href === "/den-digitale-sjael" && pathname.startsWith("/den-digitale-sjael") && <Link className={`nav-soul-sub nav-digital-sub${pathname === "/den-digitale-sjael/udvalgte-stemmer" ? " active" : ""}`} href="/den-digitale-sjael/udvalgte-stemmer" aria-current={pathname === "/den-digitale-sjael/udvalgte-stemmer" ? "page" : undefined}>Udvalgte stemmer</Link>}
             {link.href === "/den-digitale-sjael" && pathname.startsWith("/den-digitale-sjael") && <Link className={`nav-soul-sub nav-digital-sub${pathname === "/den-digitale-sjael/analyse" ? " active" : ""}`} href="/den-digitale-sjael/analyse" aria-current={pathname === "/den-digitale-sjael/analyse" ? "page" : undefined}>Analyse</Link>}
             {link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen/") && <Link className={`nav-soul-sub${pathname === "/sjaelen/ordnetvaerk" ? " active" : ""}`} href="/sjaelen/ordnetvaerk" aria-current={pathname === "/sjaelen/ordnetvaerk" ? "page" : undefined}>Sjælerejse</Link>}
-            {link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen") && <Link className={`nav-soul-sub${pathname === "/sjaelen/kuratering" ? " active" : ""}`} href="/sjaelen/kuratering" aria-current={pathname === "/sjaelen/kuratering" ? "page" : undefined}>Kuratering & visning</Link>}
+            {canEdit && link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen") && <Link className={`nav-soul-sub${pathname === "/sjaelen/kuratering" ? " active" : ""}`} href="/sjaelen/kuratering" aria-current={pathname === "/sjaelen/kuratering" ? "page" : undefined}>Kuratering & visning</Link>}
             {link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen") && <Link className={`nav-soul-sub${pathname === "/sjaelen/leg-med-ord" ? " active" : ""}`} href="/sjaelen/leg-med-ord" aria-current={pathname === "/sjaelen/leg-med-ord" ? "page" : undefined}>Leg med ord</Link>}
-            {link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen") && <Link className={`nav-soul-sub${pathname === "/sjaelen/ordsky" ? " active" : ""}`} href="/sjaelen/ordsky" aria-current={pathname === "/sjaelen/ordsky" ? "page" : undefined}>Ordsky</Link>}
+            {canEdit && link.href === "/sjaelen/soeg" && pathname.startsWith("/sjaelen") && <Link className={`nav-soul-sub${pathname === "/sjaelen/ordsky" ? " active" : ""}`} href="/sjaelen/ordsky" aria-current={pathname === "/sjaelen/ordsky" ? "page" : undefined}>Ordsky</Link>}
             </Fragment>
           );
         })}

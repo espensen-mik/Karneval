@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireResearchSession } from '@/lib/research-auth';
+import { requireResearchSession, researchRole } from '@/lib/research-auth';
 import { dbRequest } from '@/lib/server-db';
 import { frequentWords, readSearchMaterial, searchMaterial, SEARCH_SOURCES } from '@/lib/soul-search';
 
@@ -26,8 +26,12 @@ export async function GET(request: NextRequest) {
   const query = (params.get('q') || '').trim().slice(0, 200);
   const source = params.get('source') || '';
   if (source && !Object.hasOwn(SEARCH_SOURCES, source)) return NextResponse.json({ error: 'Ukendt materialetype.' }, { status: 400 });
+  const role = await researchRole();
+  if (role !== 'admin' && source === 'source') return NextResponse.json({ error: 'Kilder er ikke tilgængelige med læseadgang.' }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } });
   try {
-    const { documents, words } = await material();
+    const all = await material();
+    const documents = role === 'admin' ? all.documents : all.documents.filter(document => document.source !== 'source');
+    const words = role === 'admin' ? all.words : frequentWords(documents);
     const page = Math.min(100000, Math.max(0, Number(params.get('page')) || 0));
     const found = searchMaterial(documents, query, source, page);
     // Return bounded excerpts only; the full corpus stays on the protected server.

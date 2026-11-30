@@ -1,4 +1,4 @@
-import { requireResearchSession } from "@/lib/research-auth";
+import { requireResearchSession, requireResearchWriteSession } from "@/lib/research-auth";
 import { sourceConfig, sourceHeaders } from "@/lib/server-db";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeTerm } from "@/lib/soul-analysis";
@@ -36,7 +36,7 @@ function terms(value: unknown, minimum = 0) {
 }
 
 async function mutate(request: NextRequest, method: "POST" | "PATCH" | "DELETE") {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   const config = sourceConfig();
   if (!config) return NextResponse.json({ error: "Kuratering er ikke sat op endnu." }, { status: 503 });
   let body: Record<string, unknown>;

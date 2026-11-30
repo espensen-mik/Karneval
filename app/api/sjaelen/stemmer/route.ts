@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireResearchSession } from '@/lib/research-auth';
+import { requireResearchSession, requireResearchWriteSession } from '@/lib/research-auth';
 import { dbRequest } from '@/lib/server-db';
 import { voiceQuery, voiceSelection, voiceThemeName } from '@/lib/digital-voices';
 const headers = { 'Cache-Control': 'private, no-store' };
@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   } catch { return NextResponse.json({ error: 'Stemmerne kunne ikke hentes. Prøv igen.' }, { status: 503, headers }); }
 }
 export async function POST(request: NextRequest) {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   let body;
   try {
     body = await request.json();

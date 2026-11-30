@@ -1,4 +1,5 @@
 "use client";
+import { useCanEdit } from "./research-access";
 
 import UiIcon from "./ui-icon";
 import QuotePreview from "./quote-preview";
@@ -83,6 +84,7 @@ function FilterDropdown({ label, value, options, onChange }: {
 }
 
 export default function QuotesApp({ images }: { images: string[] }) {
+  const canEdit = useCanEdit();
   const [previewQuote, setPreviewQuote] = useState<Quote | null>(null);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [query, setQuery] = useState("");
@@ -100,6 +102,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
   const [draft, setDraft] = useState<QuoteDraft | null>(null);
 
   useEffect(() => {
+    if (!canEdit) return;
     if (new URLSearchParams(window.location.search).get("opret") !== "1") return;
     try {
       const value = sessionStorage.getItem(QUOTE_DRAFT_KEY);
@@ -266,9 +269,9 @@ export default function QuotesApp({ images }: { images: string[] }) {
           <h1>Citater<span className="title-period">.</span></h1>
           <p>Oplevelser, holdninger og øjeblikke fra Aalborg Karneval.</p>
         </div>
-        <button className="add-quote-button" type="button" onClick={() => { setFormError(""); setDraft(null); setAddModalOpen(true); }}>
+        {canEdit && <button className="add-quote-button" type="button" onClick={() => { setFormError(""); setDraft(null); setAddModalOpen(true); }}>
           <span aria-hidden="true">＋</span> Tilføj citat
-        </button>
+        </button>}
       </header>
 
       {success && <p className="quote-success" role="status">{success}</p>}
@@ -311,7 +314,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
           <div className="quote-list">
             {filtered.map((quote) => (
               <article className="quote-card quote-row" id={`citat-${quote.id}`} key={quote.id}>
-                {editingId === quote.id ? editForm(quote) : (
+                {canEdit && editingId === quote.id ? editForm(quote) : (
                   <>
                     <div className="quote-row-main">
                       <span className="quote-category">{quote.category}</span>
@@ -323,8 +326,8 @@ export default function QuotesApp({ images }: { images: string[] }) {
                       <div className="quote-actions">
                         {actionError?.id === quote.id && <span className="form-message error" role="alert">{actionError.message}</span>}
                         <button className="quote-action-cancel quote-preview-trigger" type="button" aria-haspopup="dialog" aria-label={`Vis citat fra ${quote.person_name} i fuld skærm`} onClick={() => setPreviewQuote(quote)}><UiIcon name="expand" /> Vis citat</button>
-                        <button className="quote-action-cancel" type="button" onClick={() => { setEditingId(quote.id); setActionError(null); }}>Redigér</button>
-                        <button className="quote-action-delete" type="button" disabled={actionSaving} onClick={() => void deleteQuote(quote.id)}>Slet</button>
+                        {canEdit && <button className="quote-action-cancel" type="button" onClick={() => { setEditingId(quote.id); setActionError(null); }}>Redigér</button>}
+                        {canEdit && <button className="quote-action-delete" type="button" disabled={actionSaving} onClick={() => void deleteQuote(quote.id)}>Slet</button>}
                       </div>
                     </div>
                   </>
@@ -339,7 +342,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
 
       {previewQuote && <QuotePreview quote={previewQuote} images={images} onClose={() => setPreviewQuote(null)} />}
 
-      {addModalOpen && (
+      {canEdit && addModalOpen && (
         <div className="quote-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAddModalOpen(false); }}>
           <section className="quote-modal" role="dialog" aria-modal="true" aria-labelledby="add-quote-title">
             <header className="quote-modal-header">

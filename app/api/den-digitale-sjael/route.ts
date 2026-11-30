@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireResearchSession } from "@/lib/research-auth";
+import { requireResearchSession, requireResearchWriteSession } from "@/lib/research-auth";
 import { dbRequest } from "@/lib/server-db";
 import { readSurveySummary } from "@/lib/survey-summary";
 import { archiveQuery, ARCHIVE_PAGE_SIZE } from "@/lib/survey-archive";
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 // Survey deletion is disabled. Next.js returns 405 for DELETE requests.
 
 export async function PATCH(request: NextRequest) {
-  const denied = await requireResearchSession(); if (denied) return denied;
+  const denied = await requireResearchWriteSession(); if (denied) return denied;
   let favorite: ReturnType<typeof validateSurveyFavorite>;
   try { favorite = validateSurveyFavorite(await request.json()); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Ugyldig favorit." }, { status: 400 }); }

@@ -1,4 +1,5 @@
 "use client";
+import { useCanEdit } from "./research-access";
 
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
 import { KeyboardEvent, PointerEvent, useEffect, useRef, useState } from "react";
@@ -20,6 +21,7 @@ export default function SoulNetwork({ terms, edges, highlighted, selectedId, onT
   terms: SoulTerm[]; edges: SoulEdge[]; highlighted: Set<string> | null; selectedId: string | null;
   onTerm: (id: string) => void; onEdge: (id: string) => void; reset: number; colors: Map<string, string>;
 }) {
+  const canEdit = useCanEdit();
   const root = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const simulation = useRef<Simulation<Node, SimulationLinkDatum<Node>> | null>(null);
@@ -98,6 +100,7 @@ export default function SoulNetwork({ terms, edges, highlighted, selectedId, onT
   }
   function pointerDown(event: PointerEvent<SVGGElement>, id: string) {
     if (!event.isPrimary || event.button !== 0) return;
+    if (!canEdit) { onTerm(id); return; }
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     drag.current = { id, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
@@ -127,6 +130,7 @@ export default function SoulNetwork({ terms, edges, highlighted, selectedId, onT
   }
   function keyboard(event: KeyboardEvent<SVGGElement>, id: string) {
     if (["Enter", " "].includes(event.key)) { event.preventDefault(); onTerm(id); return; }
+    if (!canEdit) return;
     const node = nodeMap.current.get(id);
     if (!node) return;
     if (event.key === "Escape") { node.fx = null; node.fy = null; settle(); return; }
@@ -156,7 +160,7 @@ export default function SoulNetwork({ terms, edges, highlighted, selectedId, onT
         const point = positions.get(term.id);
         if (!point) return null;
         const lines = labelLines(term.label), selected = selectedId === term.id;
-        return <g key={term.id} data-term={term.id} role="button" tabIndex={0} transform={`translate(${point.x},${point.y})`} className={`soul-node ${selected ? "selected" : ""} ${highlighted && !highlighted.has(term.id) ? "dimmed" : ""}`} aria-label={`${term.label}, ${term.count} bidrag. Enter åbner detaljer. Piletaster flytter, Escape slipper.`} onClick={(event) => { if (event.detail === 0) onTerm(term.id); }} onPointerDown={(e) => pointerDown(e, term.id)} onPointerMove={pointerMove} onPointerUp={(e) => release(e)} onPointerCancel={(e) => release(e, true)} onKeyDown={(e) => keyboard(e, term.id)}>
+        return <g key={term.id} data-term={term.id} role="button" tabIndex={0} transform={`translate(${point.x},${point.y})`} className={`soul-node ${selected ? "selected" : ""} ${highlighted && !highlighted.has(term.id) ? "dimmed" : ""}`} aria-label={`${term.label}, ${term.count} bidrag. Enter åbner detaljer.${canEdit ? " Piletaster flytter, Escape slipper." : ""}`} onClick={(event) => { if (event.detail === 0) onTerm(term.id); }} onPointerDown={(e) => pointerDown(e, term.id)} onPointerMove={pointerMove} onPointerUp={(e) => release(e)} onPointerCancel={(e) => release(e, true)} onKeyDown={(e) => keyboard(e, term.id)}>
           <circle className="soul-node-halo" r={nodeRadius(term.count, maxCount) + 6} />
           <circle className="soul-node-disc" r={nodeRadius(term.count, maxCount)} style={{ fill: colors.get(term.id) || (term.kind === "phrase" ? "#42636c" : "#c25148") }} />
           <text textAnchor="middle" fontSize={Math.min(23, 14 + 9 * term.count / maxCount)}>
