@@ -1,5 +1,4 @@
 "use client";
-import { useCanEdit } from "./research-access";
 
 import { forceCollide, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationNodeDatum } from "d3-force";
 import { KeyboardEvent, PointerEvent, useEffect, useRef, useState } from "react";
@@ -22,7 +21,6 @@ export default function WordPlayCanvas({ bubbles, scaleCount, selectedId, onSele
   bubbles: SoulTerm[]; selectedId: string | null; onSelect: (id: string) => void;
   onMerge: (source: string, target: string) => void; onRemove: (id: string) => void;
 }) {
-  const canEdit = useCanEdit();
   const root = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const nodes = useRef(new Map<string, BubbleNode>());
@@ -92,7 +90,6 @@ export default function WordPlayCanvas({ bubbles, scaleCount, selectedId, onSele
   }
   function down(event: PointerEvent<SVGGElement>, id: string) {
     if (!event.isPrimary || event.button !== 0) return;
-    if (!canEdit) { onSelect(id); return; }
     simulation.current?.stop();
     event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus();
     drag.current = { id, pointer: event.pointerId, x: event.clientX, y: event.clientY, moved: false, target: null };
@@ -120,7 +117,6 @@ export default function WordPlayCanvas({ bubbles, scaleCount, selectedId, onSele
   }
   function keyboard(event: KeyboardEvent<SVGGElement>, id: string) {
     if (["Enter", " "].includes(event.key)) { event.preventDefault(); onSelect(id); return; }
-    if (!canEdit) return;
     if (["Delete", "Backspace"].includes(event.key)) { event.preventDefault(); onRemove(id); return; }
     const node = nodes.current.get(id);
     if (!node) return;
@@ -135,15 +131,15 @@ export default function WordPlayCanvas({ bubbles, scaleCount, selectedId, onSele
         if (!point || !node) return null;
         const label = lines(bubble.label), minus = node.radius * .72;
         return <g key={bubble.id} data-bubble={bubble.id} transform={`translate(${point.x},${point.y})`} className={`word-bubble ${bubble.kind === "group" ? "is-group" : ""} ${selectedId === bubble.id ? "selected" : ""} ${dropTarget === bubble.id ? "drop-target" : ""} ${dragging === bubble.id ? "is-dragging" : ""}`}>
-          <g className="word-bubble-body" role="button" tabIndex={0} aria-label={`${bubble.label}, ${bubble.count} forskellige bidrag${bubble.kind === "group" ? `, samlet fra ${bubble.variants.join(", ")}` : ""}. ${canEdit ? "Enter åbner detaljer og sammenlægning. Delete fjerner boblen." : "Enter åbner detaljer."}`} onPointerDown={(event) => down(event, bubble.id)} onPointerMove={move} onPointerUp={(event) => release(event)} onPointerCancel={(event) => release(event, true)} onClick={(event) => { if (event.detail === 0) onSelect(bubble.id); }} onKeyDown={(event) => keyboard(event, bubble.id)}>
+          <g className="word-bubble-body" role="button" tabIndex={0} aria-label={`${bubble.label}, ${bubble.count} forskellige bidrag${bubble.kind === "group" ? `, samlet fra ${bubble.variants.join(", ")}` : ""}. Enter åbner detaljer og sammenlægning. Delete fjerner boblen.`} onPointerDown={(event) => down(event, bubble.id)} onPointerMove={move} onPointerUp={(event) => release(event)} onPointerCancel={(event) => release(event, true)} onClick={(event) => { if (event.detail === 0) onSelect(bubble.id); }} onKeyDown={(event) => keyboard(event, bubble.id)}>
             <circle className="word-bubble-halo" r={node.radius + 7} />
             <circle className="word-bubble-disc" r={node.radius} />
             <text className="word-bubble-label" textAnchor="middle" fontSize={Math.min(21, 13 + 8 * bubble.count / maxCount)}>{label.map((line, index) => <tspan key={index} x="0" dy={index === 0 ? (label.length === 1 ? "-.1em" : "-.6em") : "1.1em"}>{line}</tspan>)}</text>
             <text className="word-bubble-count" textAnchor="middle" y={label.length === 1 ? 17 : 25}>{bubble.count} bidrag{bubble.kind === "group" ? ` · ${bubble.variants.length} ord` : ""}</text>
           </g>
-          {canEdit && <g role="button" tabIndex={0} className="word-bubble-minus" transform={`translate(${minus},${-minus})`} aria-label={`Fjern ${bubble.label} fra legen`} onClick={() => onRemove(bubble.id)} onKeyDown={(event) => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); event.stopPropagation(); onRemove(bubble.id); } }}>
+          <g role="button" tabIndex={0} className="word-bubble-minus" transform={`translate(${minus},${-minus})`} aria-label={`Fjern ${bubble.label} fra legen`} onClick={() => onRemove(bubble.id)} onKeyDown={(event) => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); event.stopPropagation(); onRemove(bubble.id); } }}>
             <circle r="13" /><path d="M-4,0 H4" />
-          </g>}
+          </g>
         </g>;
       })}
     </svg>

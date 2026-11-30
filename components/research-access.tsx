@@ -6,3 +6,5 @@ export function ResearchAccessProvider({ role, children }: { role: ResearchRole 
   return <Access.Provider value={role}>{children}</Access.Provider>;
 }
 export function useCanEdit() { return useContext(Access) === "admin"; }
+
+export function useResearchRole() { return useContext(Access); }
