@@ -1,0 +1,159 @@
+/* Sjælen af Aalborg Karneval, offentlig side v0.1 (retning B2).
+   Farver og skrifter fra Aalborg Karneval Designpakke. Alt er scopet til denne rute. */
+
+@font-face { font-family: "AK Anton"; src: url("/ak/fonts/Anton-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "AK Funnel Sans"; src: url("/ak/fonts/FunnelSans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "AK Funnel Sans"; src: url("/ak/fonts/FunnelSans-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "AK Funnel Sans"; src: url("/ak/fonts/FunnelSans-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "AK Funnel Sans"; src: url("/ak/fonts/FunnelSans-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+.site {
+  --ak-roed: #ff0000;
+  --ak-tone-roed: #d10000;
+  --ak-bordeaux: #570b11;
+  --ak-creme: #fff8d6;
+  --pad: clamp(20px, 4.5vw, 64px);
+  min-height: 100svh;
+  background: var(--ak-roed);
+  color: var(--ak-creme);
+  font: 17px/1.4 "AK Funnel Sans", "Funnel Sans", Arial, sans-serif;
+  overflow-x: clip;
+}
+.site * { box-sizing: border-box; }
+.site a { color: inherit; }
+.site a:focus-visible, .site button:focus-visible { outline: 3px solid var(--ak-creme); outline-offset: 3px; }
+
+.display {
+  margin: 0;
+  font-family: "AK Anton", Impact, sans-serif;
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* Header */
+.header { display: flex; align-items: center; justify-content: space-between; gap: 24px 32px; padding: 24px var(--pad); flex-wrap: wrap; }
+.logo { display: block; height: 60px; width: auto; }
+.nav { display: flex; align-items: center; gap: 12px 32px; flex-wrap: wrap; font-weight: 600; }
+.nav a { text-decoration: none; }
+.nav a:not(.navCta):hover { text-decoration: underline; text-underline-offset: 4px; }
+.navCta { background: var(--ak-creme); color: var(--ak-bordeaux) !important; padding: 12px 22px; border-radius: 999px; }
+
+/* Hero */
+.hero { position: relative; }
+.heroPhoto { display: block; width: 100%; height: clamp(420px, 53vw, 760px); object-fit: cover; object-position: center 30%; }
+.tag {
+  background: var(--ak-creme);
+  color: var(--ak-bordeaux);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 7px 11px;
+}
+.heroTag { position: absolute; top: 24px; right: var(--pad); }
+.heroTitle {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: -0.52em;
+  margin: 0;
+  font-family: "AK Anton", Impact, sans-serif;
+  font-weight: 400;
+  font-size: clamp(64px, 11.7vw, 168px);
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--ak-creme);
+}
+
+/* Intro */
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px 64px;
+  align-items: end;
+  padding: clamp(72px, 9.5vw, 136px) var(--pad) 96px;
+}
+.intro p { margin: 0; max-width: 720px; font-size: clamp(22px, 2vw, 28px); line-height: 1.35; font-weight: 600; }
+.actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.button, .buttonGhost { font-weight: 700; font-size: 19px; text-decoration: none; border-radius: 999px; }
+.button { background: var(--ak-creme); color: var(--ak-bordeaux) !important; padding: 18px 30px; }
+.buttonGhost { border: 2px solid var(--ak-creme); padding: 16px 28px; }
+
+/* Stemmer */
+.voices {
+  background: var(--ak-tone-roed);
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 48px 64px;
+  padding: 120px var(--pad);
+  scroll-margin-top: 0;
+}
+.voicesIntro { display: flex; flex-direction: column; gap: 16px; }
+.voicesIntro .display { font-size: 64px; }
+.voicesIntro p { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  font: 600 15px/1 "AK Funnel Sans", Arial, sans-serif;
+  color: var(--ak-creme);
+  background: transparent;
+  border: 1.5px solid var(--ak-creme);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--ak-creme); color: var(--ak-bordeaux); }
+.voiceList { display: flex; flex-direction: column; border-bottom: 1.5px solid var(--ak-creme); }
+.voice { margin: 0; padding: 36px 0; border-top: 1.5px solid var(--ak-creme); display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 24px; }
+.voiceMark { width: 32px; height: auto; margin-top: 10px; }
+.voice blockquote { margin: 0 0 14px; font-size: clamp(24px, 2.4vw, 34px); line-height: 1.3; font-weight: 600; }
+.voice figcaption { font-size: 15px; font-weight: 600; }
+
+/* Fotos */
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 96px var(--pad); }
+.photos figure { position: relative; margin: 0; }
+.photos img { display: block; width: 100%; height: clamp(320px, 33vw, 480px); object-fit: cover; }
+.photos figcaption { position: absolute; left: 16px; bottom: 16px; }
+
+/* Kapitler på creme */
+.chapters { background: var(--ak-creme); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; padding: 120px var(--pad); }
+.chapter { background: var(--ak-roed); padding: 48px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; scroll-margin-top: 24px; }
+.chapter .display { font-size: clamp(44px, 4.4vw, 64px); overflow-wrap: anywhere; }
+.chapter p { margin: 0; font-size: 24px; line-height: 1.35; font-weight: 500; }
+.soon { margin-top: 8px; background: var(--ak-creme); color: var(--ak-bordeaux); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 12px; }
+
+/* Aalborg Karneval er… */
+.carnivalIs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 40px 64px; align-items: center; padding: 120px var(--pad); }
+.carnivalIs .display { font-size: clamp(56px, 6.7vw, 96px); }
+.carnivalIs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.pillFilled, .pillOutline { border-radius: 999px; font-size: 22px; font-weight: 600; }
+.pillFilled { background: var(--ak-creme); color: var(--ak-bordeaux); padding: 14px 24px; }
+.pillOutline { border: 2px solid var(--ak-creme); padding: 12px 22px; }
+
+/* Footer */
+.footer {
+  border-top: 1.5px solid var(--ak-creme);
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 32px var(--pad);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.footer img { height: 32px; width: auto; }
+.footer a { text-decoration: none; }
+
+@media (max-width: 900px) {
+  .intro, .voices, .carnivalIs, .chapters { grid-template-columns: minmax(0, 1fr); }
+  .actions { justify-content: flex-start; }
+  .photos { grid-template-columns: minmax(0, 1fr); }
+  .voices, .chapters, .carnivalIs { padding-block: 80px; }
+}
+@media (max-width: 600px) {
+  .logo { height: 44px; }
+  .nav { gap: 10px 20px; font-size: 15px; }
+  .chapter { padding: 32px 24px; }
+  .chapter p, .pillFilled, .pillOutline { font-size: 19px; }
+  .voicesIntro .display { font-size: 48px; }
+  .voice { grid-template-columns: 22px minmax(0, 1fr); gap: 16px; }
+  .voiceMark { width: 22px; }
+  .footer { flex-direction: column; text-align: center; }
+}
