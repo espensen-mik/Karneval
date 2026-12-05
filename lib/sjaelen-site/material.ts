@@ -70,6 +70,29 @@ export function buildMaterial(responses: unknown, quotes: unknown): Material {
   return { voices, carnival };
 }
 
+// Kurateret materiale: rækker fra read_soul_voices (Udvalgte stemmer) laves om til samme form som svar.
+export function curatedMaterial(voiceEntries: unknown, quotes: unknown): Material {
+  const responses = (Array.isArray(voiceEntries) ? voiceEntries : []).map(entry => ({
+    first_name: entry?.first_name,
+    age: entry?.age,
+    publication_permission: true,
+    answers: typeof entry?.question_id === "string" ? { [entry.question_id]: [entry.text] } : {},
+  }));
+  return buildMaterial(responses, quotes);
+}
+
+export type MixItem = MaterialItem & { kind: "voice" | "karneval" };
+
+// En blanding til reel-appen: cirka hver fjerde er et "Karneval er…"-udsagn.
+export function mix(material: Material, count: number, random: () => number = Math.random): MixItem[] {
+  const karnevalCount = material.carnival.length ? Math.max(1, Math.round(count / 4)) : 0;
+  const voices = sample(material.voices, count - karnevalCount, random).map(item => ({ ...item, kind: "voice" as const }));
+  const karneval = sample(material.carnival, karnevalCount, random).map(item => ({ ...item, kind: "karneval" as const }));
+  const out: MixItem[] = [...voices];
+  karneval.forEach((item, index) => out.splice(Math.min(out.length, 2 + index * 4), 0, item));
+  return out;
+}
+
 export function sample<T>(pool: T[], count: number, random: () => number = Math.random): T[] {
   const n = Math.max(0, Math.min(count, pool.length));
   const picked = new Set<number>();

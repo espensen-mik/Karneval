@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMaterial, carnivalText, sample, voiceText } from '../lib/sjaelen-site/material.ts';
+import { buildMaterial, carnivalText, curatedMaterial, mix, sample, voiceText } from '../lib/sjaelen-site/material.ts';
 
 test('only consented answers become public, with first name and age only', () => {
   const responses = [
@@ -32,4 +32,26 @@ test('sample returns distinct items without exceeding the pool', () => {
   assert.equal(picked.length, 5);
   assert.equal(new Set(picked).size, 5);
   assert.deepEqual(sample([], 3), []);
+});
+
+test('curated material uses only the selected voice text, first name and age', () => {
+  const entries = [
+    { id: 'x1', response_id: 'secret-response', question_id: 'memory', first_name: 'Sandra Nielsen', age: 27, text: 'Første gang jeg gik med i optoget græd jeg af glæde' },
+    { id: 'x2', response_id: 'secret-response', question_id: 'carnival_is', first_name: 'Bo', age: 61, text: 'Livsglæde!' },
+  ];
+  const { voices, carnival } = curatedMaterial(entries, []);
+  assert.deepEqual(voices.map(v => [v.text, v.name, v.topic]), [['Første gang jeg gik med i optoget græd jeg af glæde', 'Sandra, 27 år', 'memory']]);
+  assert.deepEqual(carnival.map(c => c.text), ['livsglæde']);
+  assert.ok(!JSON.stringify({ voices, carnival }).includes('secret-response'));
+});
+
+test('mix puts roughly every fourth card as "Karneval er…" and never repeats', () => {
+  const voices = Array.from({ length: 40 }, (_, i) => ({ id: `v${i}`, text: `stemme ${i}`, name: 'A', topic: 'memory' }));
+  const carnival = Array.from({ length: 10 }, (_, i) => ({ id: `k${i}`, text: `fest ${i}`, name: 'B', topic: 'difference' }));
+  const items = mix({ voices, carnival }, 12);
+  assert.equal(items.length, 12);
+  assert.equal(items.filter(i => i.kind === 'karneval').length, 3);
+  assert.equal(new Set(items.map(i => i.id)).size, 12);
+  assert.equal(items[2].kind, 'karneval');
+  assert.equal(mix({ voices, carnival: [] }, 6).every(i => i.kind === 'voice'), true);
 });
