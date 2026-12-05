@@ -1,6 +1,9 @@
 import styles from "./site.module.css";
 import Voices from "./voices";
-import { carnivalIs, chapters, heroPhoto, photoRow } from "@/lib/sjaelen-site/content";
+import { carnivalIs, chapters, fallbackThemes, fallbackVoices, heroPhoto, photoRow } from "@/lib/sjaelen-site/content";
+import { readPublicVoices } from "@/lib/sjaelen-site/voices-server";
+
+export const dynamic = "force-dynamic";
 
 const title = "Sjælen af Aalborg Karneval";
 const description = "Karnevalister, frivillige, børn og veteraner fortæller, hvad Aalborg Karneval betyder for dem.";
@@ -13,7 +16,9 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function SjaelenSite() {
+export default async function SjaelenSite() {
+  const live = await readPublicVoices();
+  const voiceData = live && live.voices.length > 0 ? live : { voices: fallbackVoices, themes: fallbackThemes };
   return (
     <div className={styles.site}>
       <header className={styles.header}>
@@ -42,7 +47,7 @@ export default function SjaelenSite() {
         </div>
       </section>
 
-      <Voices />
+      <Voices voices={voiceData.voices} themes={voiceData.themes} />
 
       <section className={styles.photos} aria-label="Billeder fra karnevallet">
         {photoRow.map((photo) => (

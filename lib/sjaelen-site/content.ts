@@ -1,19 +1,11 @@
-// Indhold til den offentlige side /sjaelen-af-karneval (version 0.1).
-// Citaterne er udvalgt fra citatbanken og let forkortede. Temaerne er en første kuratering.
+// Indhold til den offentlige side /sjaelen-af-karneval.
+// Stemmerne hentes live fra "Udvalgte stemmer" i databasen. Listen her bruges kun,
+// hvis databasen ikke svarer: citater fra citatbanken, let forkortede.
+import type { PublicVoice } from "./public-voices";
 
-export type VoiceTheme = "Fællesskab" | "Frihed" | "Børnekarneval" | "Kærlighed";
+type FallbackVoice = { id: string; text: string; name: string; context?: string; themes: string[] };
 
-export type Voice = {
-  id: string;
-  text: string;
-  name: string;
-  context?: string;
-  themes: VoiceTheme[];
-};
-
-export const voiceThemes: VoiceTheme[] = ["Fællesskab", "Frihed", "Børnekarneval", "Kærlighed"];
-
-export const voices: Voice[] = [
+const fallback: FallbackVoice[] = [
   {
     id: "sandra",
     text: "Min kæreste og jeg mødte hinanden for første gang til karneval i 2023. Vi er flyttet i rækkehus, har bil og to katte. Alt sammen på grund af ét arrangement.",
@@ -66,6 +58,9 @@ export const voices: Voice[] = [
     themes: ["Fællesskab"],
   },
 ];
+
+export const fallbackVoices: PublicVoice[] = fallback.map(({ context, ...voice }) => ({ ...voice, name: context ? `${voice.name} · ${context}` : voice.name }));
+export const fallbackThemes = ["Fællesskab", "Frihed", "Børnekarneval", "Kærlighed"];
 
 export const heroPhoto = {
   src: "/billeder/54544973470_ecb2d2e3c2_k.jpg",
