@@ -1,7 +1,9 @@
 import styles from "./site.module.css";
 import Voices from "./voices";
-import { carnivalIs, chapters, fallbackThemes, fallbackVoices, heroPhoto, photoRow } from "@/lib/sjaelen-site/content";
-import { readPublicVoices } from "@/lib/sjaelen-site/voices-server";
+import CarnivalSlot from "./carnival-slot";
+import { chapters, fallbackCarnival, fallbackVoices, heroPhoto, photoRow } from "@/lib/sjaelen-site/content";
+import { sample } from "@/lib/sjaelen-site/material";
+import { readMaterial } from "@/lib/sjaelen-site/material-server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +19,9 @@ export const metadata = {
 };
 
 export default async function SjaelenSite() {
-  const live = await readPublicVoices();
-  const voiceData = live && live.voices.length > 0 ? live : { voices: fallbackVoices, themes: fallbackThemes };
+  const material = await readMaterial();
+  const voices = material ? sample(material.voices, 8) : sample(fallbackVoices, fallbackVoices.length);
+  const carnival = material ? sample(material.carnival, 15) : fallbackCarnival;
   return (
     <div className={styles.site}>
       <header className={styles.header}>
@@ -47,7 +50,7 @@ export default async function SjaelenSite() {
         </div>
       </section>
 
-      <Voices voices={voiceData.voices} themes={voiceData.themes} />
+      <Voices initial={voices} total={material?.voices.length ?? 0} fallback={fallbackVoices} />
 
       <section className={styles.photos} aria-label="Billeder fra karnevallet">
         {photoRow.map((photo) => (
@@ -68,14 +71,7 @@ export default async function SjaelenSite() {
         ))}
       </section>
 
-      <section className={styles.carnivalIs}>
-        <h2 className={styles.display}>Aalborg Karneval er…</h2>
-        <ul>
-          {carnivalIs.map((phrase, index) => (
-            <li key={phrase} className={index % 2 === 0 ? styles.pillFilled : styles.pillOutline}>{phrase}</li>
-          ))}
-        </ul>
-      </section>
+      <CarnivalSlot initial={carnival} total={material?.carnival.length ?? 0} fallback={fallbackCarnival} />
 
       <footer className={styles.footer}>
         <span>Sjælen af Aalborg Karneval</span>

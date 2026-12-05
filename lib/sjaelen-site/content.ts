@@ -1,7 +1,7 @@
 // Indhold til den offentlige side /sjaelen-af-karneval.
-// Stemmerne hentes live fra "Udvalgte stemmer" i databasen. Listen her bruges kun,
+// Stemmerne og "Karneval er…" hentes live fra databasen. Listerne her bruges kun,
 // hvis databasen ikke svarer: citater fra citatbanken, let forkortede.
-import type { PublicVoice } from "./public-voices";
+import type { MaterialItem } from "./material";
 
 type FallbackVoice = { id: string; text: string; name: string; context?: string; themes: string[] };
 
@@ -59,8 +59,7 @@ const fallback: FallbackVoice[] = [
   },
 ];
 
-export const fallbackVoices: PublicVoice[] = fallback.map(({ context, ...voice }) => ({ ...voice, name: context ? `${voice.name} · ${context}` : voice.name }));
-export const fallbackThemes = ["Fællesskab", "Frihed", "Børnekarneval", "Kærlighed"];
+export const fallbackVoices: MaterialItem[] = fallback.map(({ id, text, name, context }) => ({ id, text, name: context ? `${name} · ${context}` : name, topic: "citat" }));
 
 export const heroPhoto = {
   src: "/billeder/54544973470_ecb2d2e3c2_k.jpg",
@@ -87,7 +86,7 @@ export const chapters = [
   },
 ];
 
-// Korte udtryk hentet fra citater i citatbanken.
+// Korte udtryk hentet fra citater i citatbanken (fallback til "Karneval er…").
 export const carnivalIs = [
   "indbegrebet af livsglæde",
   "en kæmpe hyldest til livet",
@@ -96,3 +95,5 @@ export const carnivalIs = [
   "knib-mig-i-armen-følelser",
   "alle på lige fod",
 ];
+
+export const fallbackCarnival: MaterialItem[] = carnivalIs.map((text, index) => ({ id: `f${index}`, text, name: "Fra citatbanken", topic: "citat" }));

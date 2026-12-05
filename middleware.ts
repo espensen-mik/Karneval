@@ -9,7 +9,7 @@ export async function middleware(request: NextRequest) {
   if (isApi && !["GET", "HEAD", "OPTIONS"].includes(request.method) && request.headers.get("origin") !== origin) {
     return NextResponse.json({ error: "Ugyldig forespørgsel." }, { status: 403 });
   }
-  const publicPath = path.startsWith("/billeder/") || path.startsWith("/logo/") || path.startsWith("/ak/") || path === "/sjaelen-af-karneval" || path === "/sjaelen_og.jpg" || path === "/login" || path === "/spoergeskema" || path === "/sjaelen" || path === "/api/session" || (path === "/api/spoergeskema" && request.method === "POST");
+  const publicPath = path.startsWith("/billeder/") || path.startsWith("/logo/") || path.startsWith("/ak/") || path === "/sjaelen-af-karneval" || (path === "/api/sjaelen-af-karneval" && request.method === "GET") || path === "/sjaelen_og.jpg" || path === "/login" || path === "/spoergeskema" || path === "/sjaelen" || path === "/api/session" || (path === "/api/spoergeskema" && request.method === "POST");
   const role = await sessionRole(request.cookies.get(SESSION_COOKIE)?.value);
   if (!publicPath && !role) {
     if (isApi) return NextResponse.json({ error: "Log ind for at fortsætte." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });

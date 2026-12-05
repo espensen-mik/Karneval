@@ -1,25 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicVoices } from '../lib/sjaelen-site/public-voices.ts';
+import { buildMaterial, carnivalText, sample, voiceText } from '../lib/sjaelen-site/material.ts';
 
-test('public voices expose only text, first name, age and theme names', () => {
-  const themes = [{ id: 't1', name: 'Fællesskab', count: 2 }, { id: 't2', name: 'Frihed', count: 1 }, { id: 't3', name: 'Tomt', count: 0 }];
-  const entries = [
-    { id: 'a', response_id: 'r1', question_id: 'memory', answer_index: 0, first_name: 'Julie', age: 32, text: '  Vi  dansede ', theme_ids: ['t1', 't2'] },
-    { id: 'b', response_id: 'r2', question_id: 'carnival_is', answer_index: 1, first_name: 'Ole', age: 60, text: 'en fest for alle', theme_ids: ['t1'] },
-    { id: 'b', response_id: 'r2', question_id: 'carnival_is', answer_index: 1, first_name: 'Ole', age: 60, text: 'dublet', theme_ids: [] },
-    { id: 'c', first_name: 'Tom', age: 20, text: '   ', theme_ids: [] },
+test('only consented answers become public, with first name and age only', () => {
+  const responses = [
+    { first_name: 'Julie Hansen', age: 32, publication_permission: true, postal_code: '9000', answers: { memory: ['Vi spiste sandwich med fremmede på en græsplæne'], traditions: ['Nej'], carnival_is: ['Aalborg Karneval er… en fest for alle!', 'En fest for alle', 'Kærlighed'] } },
+    { first_name: 'Skjult', age: 40, publication_permission: false, answers: { memory: ['Det her må ikke vises offentligt nogensinde'] } },
   ];
-  const result = publicVoices(entries, themes);
-  assert.deepEqual(result.voices, [
-    { id: 'a', text: 'Vi dansede', name: 'Julie, 32 år', themes: ['Fællesskab', 'Frihed'] },
-    { id: 'b', text: 'Aalborg Karneval er… en fest for alle', name: 'Ole, 60 år', themes: ['Fællesskab'] },
+  const quotes = [{ quote_text: '“For mig er Karnevalet indbegrebet af livsglæde”', person_name: 'Mogens', person_title: 'Karnevalskonge 2001' }];
+  const { voices, carnival } = buildMaterial(responses, quotes);
+  assert.deepEqual(voices.map(v => [v.text, v.name, v.topic]), [
+    ['Vi spiste sandwich med fremmede på en græsplæne', 'Julie, 32 år', 'memory'],
+    ['For mig er Karnevalet indbegrebet af livsglæde', 'Mogens · Karnevalskonge 2001', 'citat'],
   ]);
-  assert.deepEqual(result.themes, ['Fællesskab', 'Frihed']);
-  assert.ok(!JSON.stringify(result).includes('r1'));
+  assert.deepEqual(carnival.map(c => c.text), ['en fest for alle', 'kærlighed']);
+  assert.ok(!JSON.stringify({ voices, carnival }).includes('9000'));
+  assert.ok(!JSON.stringify({ voices, carnival }).includes('Skjult'));
 });
 
-test('public voices tolerate missing data', () => {
-  assert.deepEqual(publicVoices(null, undefined), { voices: [], themes: [] });
-  assert.equal(publicVoices([{ id: 'x', text: 'Hej', first_name: '', age: null, theme_ids: ['ukendt'] }], []).voices[0].name, 'Deltager');
+test('texts with contact details or links are left out', () => {
+  assert.equal(voiceText('Skriv til mig på julie@example.com hvis du vil med'), '');
+  assert.equal(voiceText('Ring på 12 34 56 78 hvis du vil med til karneval'), '');
+  assert.equal(voiceText('Se mere på https://example.com om karnevallet her'), '');
+  assert.equal(carnivalText('www.karneval.dk'), '');
+  assert.equal(carnivalText('DGI-stævne for voksne'), 'DGI-stævne for voksne');
+});
+
+test('sample returns distinct items without exceeding the pool', () => {
+  const pool = [1, 2, 3, 4, 5];
+  const picked = sample(pool, 10);
+  assert.equal(picked.length, 5);
+  assert.equal(new Set(picked).size, 5);
+  assert.deepEqual(sample([], 3), []);
 });
