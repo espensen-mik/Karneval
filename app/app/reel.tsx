@@ -31,6 +31,21 @@ function assignLooks(items: MixItem[]) {
   return out;
 }
 
+// Skalerer citatet (eller "Karneval er…"-teksten) ned i trin, til indholdet passer i kortet.
+function fitSlide(slide: HTMLElement) {
+  const content = slide.querySelector<HTMLElement>("[data-fit-box]");
+  const text = slide.querySelector<HTMLElement>("[data-fit-text]");
+  if (!content || !text) return;
+  text.style.fontSize = "";
+  const style = getComputedStyle(slide);
+  const room = () => slide.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  let size = parseFloat(getComputedStyle(text).fontSize);
+  for (let step = 0; step < 30 && content.offsetHeight > room() && size > 16; step++) {
+    size = Math.max(16, size * 0.92);
+    text.style.fontSize = `${size}px`;
+  }
+}
+
 function Icon({ name }: { name: "heart" | "share" | "down" | "close" }) {
   const paths = {
     heart: "M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z",
@@ -99,6 +114,24 @@ export default function Reel({ initial, photos, fallback }: { initial: MixItem[]
 
   useEffect(() => { if (active >= items.length - 4) void loadMore(); }, [active, items.length, loadMore]);
 
+  // Gør teksten mindre, til kortets indhold passer under topbaren. Kører for nye kort og ved ny skærmstørrelse.
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const fitAll = (force: boolean) => {
+      root.querySelectorAll<HTMLElement>("section[data-index]").forEach(slide => {
+        if (!force && slide.dataset.fit) return;
+        slide.dataset.fit = "1";
+        fitSlide(slide);
+      });
+    };
+    let cancelled = false;
+    void document.fonts.ready.then(() => { if (!cancelled) fitAll(false); });
+    const onResize = () => fitAll(true);
+    window.addEventListener("resize", onResize);
+    return () => { cancelled = true; window.removeEventListener("resize", onResize); };
+  }, [items.length]);
+
   const current = active >= 0 ? items[active] : undefined;
   const like = (item: MixItem | undefined, onlyAdd = false) => {
     if (!item) return;
@@ -150,21 +183,21 @@ export default function Reel({ initial, photos, fallback }: { initial: MixItem[]
         {items.map((item, index) => {
           const look = looks[index];
           const photo = PHOTO_LOOKS.has(look) && photos.length > 0;
-          const shout = item.kind === "voice" && item.text.length < 90 && (look === "roed" || look === "bordeaux" || look === "tone" || look === "photoDark");
+          const shout = item.kind === "voice" && item.text.length < 70 && (look === "roed" || look === "bordeaux" || look === "tone" || look === "photoDark");
           return (
             <section key={`${index}-${item.id}`} data-index={index} className={`${styles.slide} ${styles[look]}`} onClick={() => tap(item)} aria-roledescription="kort" aria-label={`${index + 1}: ${topicLabel(item)}`}>
               {photo && <Image src={photos[index % photos.length]} alt="" fill sizes="(max-width: 480px) 100vw, 480px" className={styles.photoImg} priority={index < 2} />}
               {photo && look !== "photoPanel" && <span className={styles.filter} aria-hidden="true" />}
-              <div className={item.kind === "karneval" ? styles.karneval : styles.body}>
+              <div className={item.kind === "karneval" ? styles.karneval : styles.body} data-fit-box>
                 {item.kind === "karneval" ? (
                   <>
                     <p className={styles.karnevalLead}>Aalborg Karneval er…</p>
-                    <p className={item.text.length <= 26 ? styles.karnevalShout : styles.karnevalSentence}>{item.text}</p>
+                    <p className={item.text.length <= 26 ? styles.karnevalShout : styles.karnevalSentence} data-fit-text>{item.text}</p>
                   </>
                 ) : (
                   <>
                     <span className={styles.topic}>{topicLabel(item)}</span>
-                    <blockquote className={`${styles.quote} ${shout ? styles.shout : sizeClass(item.text)}`}>{item.text}</blockquote>
+                    <blockquote className={`${styles.quote} ${shout ? styles.shout : sizeClass(item.text)}`} data-fit-text>{item.text}</blockquote>
                   </>
                 )}
                 <p className={styles.name}>{item.name}</p>
