@@ -10,7 +10,9 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "d3-force": "3.0.0",
+    "hls.js": "^1.7.4",
     "next": "^15.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

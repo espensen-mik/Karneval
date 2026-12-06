@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Reel from "./reel";
 import { overviewImages } from "@/lib/overview-images";
-import { fallbackCarnival, fallbackVoices } from "@/lib/sjaelen-site/content";
-import { mix, sample } from "@/lib/sjaelen-site/material";
+import { demoMedia, fallbackCarnival, fallbackVoices, showDemoMedia } from "@/lib/sjaelen-site/content";
+import { mix, sample, type Material } from "@/lib/sjaelen-site/material";
 import { readMaterial } from "@/lib/sjaelen-site/material-server";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,10 @@ export const viewport: Viewport = {
 };
 
 export default async function ReelPage() {
+  const fallback: Material = { voices: fallbackVoices, carnival: fallbackCarnival, ...(showDemoMedia() ? demoMedia() : {}) };
   const material = await readMaterial();
-  const start = material ? mix(material, 12) : mix({ voices: fallbackVoices, carnival: fallbackCarnival }, 12);
+  const start = mix(material ?? fallback, 12);
   const photos = sample(await overviewImages(), 40);
-  return <Reel initial={start} photos={photos} fallback={{ voices: fallbackVoices, carnival: fallbackCarnival }} />;
+  const available = { billeder: !!(material ?? fallback).photos?.length, video: !!(material ?? fallback).videos?.length, fakta: !!(material ?? fallback).facts?.length };
+  return <Reel initial={start} photos={photos} fallback={fallback} available={available} />;
 }

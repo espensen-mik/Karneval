@@ -13,6 +13,8 @@ const links = [
   { href: "/", label: "Overblik", icon: "home" },
   { href: "/kilder", label: "Kilder", icon: "arrow" },
   { href: "/citater", label: "Citater", icon: "quote" },
+  { href: "/medier", label: "Billeder & video", icon: "image" },
+  { href: "/fakta", label: "Fakta", icon: "info" },
   { href: "/den-digitale-sjael", label: "Den digitale sjæl", icon: "digital" },
   { href: "/sjaelemoede", label: "Sjælemøde", icon: "digital" },
   { href: "/sjaelen/soeg", label: "SJÆLEN", icon: "soul" },

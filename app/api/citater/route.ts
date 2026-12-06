@@ -1,12 +1,22 @@
 import { parseSurveyAnswerKey } from "@/lib/quote-draft";
+import { isUuid, QUOTE_CATEGORIES } from "@/lib/media";
 import { requireResearchSession, requireResearchWriteSession } from "@/lib/research-auth";
 import { sourceConfig as config, sourceHeaders as headers } from "@/lib/server-db";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const categories = ["Generel", "Parade", "Kildeparken", "Børnekarneval", "Gløden"] as const;
-const columns = "id,quote_text,person_name,person_title,organization,quote_source,category,created_at,survey_answer_key";
+const categories = QUOTE_CATEGORIES;
+// photo_id kom med migrationen 20261206120000. Listen hentes uden, hvis kolonnen ikke findes endnu.
+const legacyColumns = "id,quote_text,person_name,person_title,organization,quote_source,category,created_at,survey_answer_key";
+const columns = `${legacyColumns},photo_id`;
+
+// Foto koblet på citatet: et id, null (fjern foto) eller udeladt (uændret).
+function photoField(body: Record<string, unknown>): { photo_id?: string | null } | null {
+  if (!("photo_id" in body)) return {};
+  if (body.photo_id === null || body.photo_id === "") return { photo_id: null };
+  return isUuid(body.photo_id) ? { photo_id: body.photo_id.toLowerCase() } : null;
+}
 
 export async function GET(request: NextRequest) {
   const denied = await requireResearchSession(); if (denied) return denied;
@@ -23,7 +33,11 @@ export async function GET(request: NextRequest) {
     url.searchParams.set("select", surveyResponse ? "id,survey_answer_key" : columns);
     url.searchParams.set("order", "created_at.desc");
     url.searchParams.set("limit", "1000");
-    const response = await fetch(url, { headers: headers(supabase.key), cache: "no-store" });
+    let response = await fetch(url, { headers: headers(supabase.key), cache: "no-store" });
+    if (response.status === 400 && !surveyResponse) {
+      url.searchParams.set("select", legacyColumns);
+      response = await fetch(url, { headers: headers(supabase.key), cache: "no-store" });
+    }
     if (!response.ok) {
       const status = response.status;
       console.error(`Supabase quote GET failed with HTTP ${status}`);
@@ -59,6 +73,8 @@ export async function POST(request: NextRequest) {
     if (person_title.length < 1 || person_title.length > 200) return NextResponse.json({ error: "Titel skal være mellem 1 og 200 tegn." }, { status: 400 });
     if (organization.length > 200 || quote_source.length > 500) return NextResponse.json({ error: "Et af de valgfrie felter er for langt." }, { status: 400 });
     if (!categories.includes(category as (typeof categories)[number])) return NextResponse.json({ error: "Vælg en gyldig kategori." }, { status: 400 });
+    const photo = photoField(body);
+    if (!photo) return NextResponse.json({ error: "Det valgte foto er ugyldigt." }, { status: 400 });
 
     const origin = body.survey_answer_key == null ? null : parseSurveyAnswerKey(body.survey_answer_key);
     if (body.survey_answer_key != null && !origin) return NextResponse.json({ error: "Ugyldig reference til besvarelsen." }, { status: 400 });
@@ -72,7 +88,7 @@ export async function POST(request: NextRequest) {
       if (!source?.publication_permission || typeof source.answers?.[origin.question]?.[origin.index] !== "string") return NextResponse.json({ error: "Udtalelsen findes ikke eller må ikke citeres." }, { status: 400 });
     }
 
-    const response = await fetch(`${supabase.url}/rest/v1/quotes?select=${columns}`, {
+    const response = await fetch(`${supabase.url}/rest/v1/quotes?select=${"photo_id" in photo ? columns : legacyColumns}`, {
       method: "POST",
       headers: headers(supabase.key, "return=representation"),
       body: JSON.stringify({
@@ -80,6 +96,7 @@ export async function POST(request: NextRequest) {
         organization: organization || null,
         quote_source: quote_source || null,
         category,
+        ...photo,
         survey_answer_key: origin ? `${origin.response.toLowerCase()}:${origin.question.toLowerCase()}:${origin.index}` : null,
         // Legacy publication flag required by the existing public-mode policies.
         // Submissions are published directly; the form has no consent checkbox.
@@ -116,8 +133,10 @@ export async function PATCH(request: NextRequest) {
     if (person_title.length < 1 || person_title.length > 200) return NextResponse.json({ error: "Titel skal være mellem 1 og 200 tegn." }, { status: 400 });
     if (organization.length > 200 || quote_source.length > 500) return NextResponse.json({ error: "Et af de valgfrie felter er for langt." }, { status: 400 });
     if (!categories.includes(category as (typeof categories)[number])) return NextResponse.json({ error: "Vælg en gyldig kategori." }, { status: 400 });
-    const url = new URL(`${supabase.url}/rest/v1/quotes`); url.searchParams.set("id", `eq.${id}`); url.searchParams.set("select", columns);
-    const response = await fetch(url, { method: "PATCH", headers: headers(supabase.key, "return=representation"), body: JSON.stringify({ quote_text, person_name, person_title, organization: organization || null, quote_source: quote_source || null, category, publication_consent: true, status: "approved" }), cache: "no-store" });
+    const photo = photoField(body);
+    if (!photo) return NextResponse.json({ error: "Det valgte foto er ugyldigt." }, { status: 400 });
+    const url = new URL(`${supabase.url}/rest/v1/quotes`); url.searchParams.set("id", `eq.${id}`); url.searchParams.set("select", "photo_id" in photo ? columns : legacyColumns);
+    const response = await fetch(url, { method: "PATCH", headers: headers(supabase.key, "return=representation"), body: JSON.stringify({ quote_text, person_name, person_title, organization: organization || null, quote_source: quote_source || null, category, ...photo, publication_consent: true, status: "approved" }), cache: "no-store" });
     if (!response.ok) return NextResponse.json({ error: "Citatet kunne ikke opdateres. Kontrollér Supabase-adgangspolitikkerne." }, { status: 502 });
     const rows = await response.json();
     if (!rows[0]) return NextResponse.json({ error: "Citatet blev ikke fundet." }, { status: 404 });

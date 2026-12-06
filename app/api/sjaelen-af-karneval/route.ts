@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readMaterial } from "@/lib/sjaelen-site/material-server";
-import { mix, sample, TOPICS, type Topic } from "@/lib/sjaelen-site/material";
+import { isFilter, mix, sample, TOPICS, type Topic } from "@/lib/sjaelen-site/material";
 
 // Offentligt, kun GET: tilfældige udtalelser til /sjaelen-af-karneval.
 export const dynamic = "force-dynamic";
@@ -14,7 +14,11 @@ export async function GET(request: NextRequest) {
   if (topic && !TOPICS.some(item => item.id === topic)) return NextResponse.json({ error: "Ukendt emne." }, { status: 400, headers });
   const material = await readMaterial();
   if (!material) return NextResponse.json({ error: "Materialet kan ikke hentes lige nu." }, { status: 503, headers });
-  if (kind === "mix") return NextResponse.json({ items: mix(material, count), total: material.voices.length + material.carnival.length }, { headers });
+  if (kind === "mix") {
+    const filter = params.get("filter") ?? "alle";
+    if (!isFilter(filter)) return NextResponse.json({ error: "Ukendt filter." }, { status: 400, headers });
+    return NextResponse.json({ items: mix(material, count, Math.random, filter) }, { headers });
+  }
   const pool = kind === "karneval" ? material.carnival : topic ? material.voices.filter(item => item.topic === (topic as Topic)) : material.voices;
   return NextResponse.json({ items: sample(pool, count), total: pool.length }, { headers });
 }

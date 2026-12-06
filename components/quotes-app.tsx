@@ -3,10 +3,12 @@ import { useCanEdit } from "./research-access";
 
 import UiIcon from "./ui-icon";
 import QuotePreview from "./quote-preview";
+import PhotoPicker from "./photo-picker";
 import { QUOTE_DRAFT_KEY, readQuoteDraft, type QuoteDraft } from "@/lib/quote-draft";
+import { QUOTE_CATEGORIES, type MediaRow } from "@/lib/media";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
-const categories = ["Generel", "Parade", "Kildeparken", "Børnekarneval", "Gløden"] as const;
+const categories = QUOTE_CATEGORIES;
 type Quote = {
   id: string;
   quote_text: string;
@@ -16,6 +18,7 @@ type Quote = {
   quote_source: string | null;
   category: string;
   created_at: string;
+  photo_id?: string | null;
 };
 type SortOrder = "newest" | "oldest" | "name-asc" | "name-desc";
 
@@ -100,6 +103,24 @@ export default function QuotesApp({ images }: { images: string[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [draft, setDraft] = useState<QuoteDraft | null>(null);
+  const [photos, setPhotos] = useState<MediaRow[] | null>(null);
+  const [photoError, setPhotoError] = useState("");
+
+  // Fotos fra Billeder & video, så citater kan få et foto koblet på.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const response = await fetch("/api/medier", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Fotos kunne ikke hentes.");
+        setPhotos((data.items as MediaRow[]).filter(item => item.kind === "photo" && item.blob_url));
+      } catch (problem) {
+        setPhotos([]);
+        setPhotoError(problem instanceof Error ? problem.message : "Fotos kunne ikke hentes.");
+      }
+    })();
+  }, []);
+  const photoUrl = (id?: string | null) => (id ? photos?.find(photo => photo.id === id)?.blob_url ?? null : null);
 
   useEffect(() => {
     if (!canEdit) return;
@@ -177,6 +198,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
       quote_source: String(data.get("quote_source") || ""),
       category: String(data.get("category") || "Generel"),
       survey_answer_key: draft?.survey_answer_key,
+      ...(data.has("photo_id") ? { photo_id: String(data.get("photo_id")) || null } : {}),
     };
     try {
       const response = await fetch("/api/citater", {
@@ -209,6 +231,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
       organization: String(data.get("organization") || ""),
       quote_source: String(data.get("quote_source") || ""),
       category: String(data.get("category") || "Generel"),
+      ...(data.has("photo_id") ? { photo_id: String(data.get("photo_id")) || null } : {}),
     };
     try {
       const response = await fetch("/api/citater", {
@@ -218,7 +241,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Citatet kunne ikke opdateres.");
-      setQuotes((current) => current.map((quote) => quote.id === id ? result : quote));
+      setQuotes((current) => current.map((quote) => quote.id === id ? { ...quote, ...result } : quote));
       setEditingId(null);
     } catch (error) {
       setActionError({ id, message: error instanceof Error ? error.message : "Citatet kunne ikke opdateres." });
@@ -252,6 +275,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
         <label className="form-field">Firma eller organisation<input name="organization" maxLength={200} defaultValue={quote.organization || ""} /></label>
         <label className="form-field">Kilde eller anledning<input name="quote_source" maxLength={500} defaultValue={quote.quote_source || ""} /></label>
         <label className="form-field">Kategori<select name="category" defaultValue={quote.category}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+        <PhotoPicker initial={quote.photo_id ?? null} photos={photos} loadError={photoError} />
         {actionError?.id === quote.id && <p className="form-message error form-wide" role="alert">{actionError.message}</p>}
         <div className="quote-actions form-wide">
           <button className="quote-action-save" type="submit" disabled={actionSaving}>{actionSaving ? "Gemmer…" : "Gem ændringer"}</button>
@@ -317,6 +341,7 @@ export default function QuotesApp({ images }: { images: string[] }) {
                 {canEdit && editingId === quote.id ? editForm(quote) : (
                   <>
                     <div className="quote-row-main">
+                      {photoUrl(quote.photo_id) && <img className="quote-photo" src={photoUrl(quote.photo_id)!} alt="" loading="lazy" />}
                       <span className="quote-category">{quote.category}</span>
                       <blockquote>{quote.quote_text}</blockquote>
                       {quote.quote_source && <div className="quote-source">Kilde · {quote.quote_source}</div>}
@@ -358,8 +383,9 @@ export default function QuotesApp({ images }: { images: string[] }) {
               <label className="form-field">Firma eller organisation <span>(valgfrit)</span><input name="organization" maxLength={200} placeholder="Organisation" /></label>
               <label className="form-field">Kilde eller anledning <span>(valgfrit)</span><input name="quote_source" maxLength={500} defaultValue={draft?.quote_source} placeholder="Fx interview, workshop eller spørgeskema" /></label>
               <label className="form-field form-wide">Kategori
-                <select name="category" defaultValue="Generel">{categories.map((category) => <option key={category}>{category}</option>)}</select>
+                <select name="category" defaultValue={categories.includes(draft?.category as (typeof categories)[number]) ? draft?.category : "Generel"}>{categories.map((category) => <option key={category}>{category}</option>)}</select>
               </label>
+              <PhotoPicker initial={null} photos={photos} loadError={photoError} />
               {formError && <p className="form-message error form-wide" role="alert">{formError}</p>}
               <div className="quote-modal-actions form-wide">
                 <button className="quote-action-cancel" type="button" onClick={() => setAddModalOpen(false)}>Annuller</button>
