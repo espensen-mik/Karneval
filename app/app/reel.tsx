@@ -104,31 +104,67 @@ function Caption({ item }: { item: MixItem }) {
 }
 
 // Video fra Mux. Safari afspiller HLS selv; andre browsere får hls.js, som først hentes, når der er en video.
-function MuxVideo({ playbackId, active, muted }: { playbackId: string; active: boolean; muted: boolean }) {
+// Afspiller kun det aktive kort. Afspilning forsøges igen, når kilden er klar,
+// og falder tilbage til lydløs, hvis telefonen ikke må afspille med lyd uden et tryk.
+// Hvis telefonen helt blokerer (fx strømsparetilstand), vises en afspil-knap.
+function MuxVideo({ playbackId, active, muted, onForcedMute }: { playbackId: string; active: boolean; muted: boolean; onForcedMute: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const activeRef = useRef(active);
+  const [blocked, setBlocked] = useState(false);
+  activeRef.current = active;
+
+  const tryPlay = useCallback(() => {
+    const video = ref.current;
+    if (!video || !activeRef.current || !video.paused) return;
+    video.play().then(() => setBlocked(false)).catch((error: DOMException) => {
+      if (!activeRef.current) return; // scrollet videre i mellemtiden
+      if (error?.name === "NotAllowedError" && !video.muted) {
+        video.muted = true;
+        onForcedMute();
+        video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+      } else if (error?.name === "NotAllowedError") setBlocked(true);
+      // Andre fejl (kilden ikke klar endnu, afbrudt af pause) prøves igen ved canplay.
+    });
+  }, [onForcedMute]);
+
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     const src = `https://stream.mux.com/${playbackId}.m3u8`;
     let hls: { destroy(): void } | null = null;
     let cancelled = false;
-    if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = src;
+    video.addEventListener("canplay", tryPlay);
+    if (video.canPlayType("application/vnd.apple.mpegurl")) { video.src = src; tryPlay(); }
     else void import("hls.js").then(({ default: Hls }) => {
       if (cancelled || !Hls.isSupported()) return;
       const player = new Hls({ capLevelToPlayerSize: true });
       player.loadSource(src);
       player.attachMedia(video);
       hls = player;
+      tryPlay();
     });
-    return () => { cancelled = true; hls?.destroy(); };
-  }, [playbackId]);
+    return () => { cancelled = true; video.removeEventListener("canplay", tryPlay); hls?.destroy(); };
+  }, [playbackId, tryPlay]);
+
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (active) void video.play().catch(() => { /* afspilning blokeret */ });
-    else video.pause();
-  }, [active]);
-  return <video ref={ref} className={styles.video} poster={muxPoster(playbackId)} muted={muted} loop playsInline preload="metadata" aria-label="Video fra Aalborg Karneval" />;
+    if (active) tryPlay();
+    else { video.pause(); setBlocked(false); }
+  }, [active, tryPlay]);
+
+  useEffect(() => { if (ref.current) ref.current.muted = muted; }, [muted]);
+
+  return (
+    <>
+      <video ref={ref} className={styles.video} poster={muxPoster(playbackId)} muted={muted} loop playsInline preload="metadata" aria-label="Video fra Aalborg Karneval" />
+      {blocked && active && (
+        <button type="button" className={styles.playButton} aria-label="Afspil video" onClick={event => { event.stopPropagation(); setBlocked(false); void ref.current?.play().catch(() => setBlocked(true)); }}>
+          <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg>
+        </button>
+      )}
+    </>
+  );
 }
 
 export default function Reel({ initial, photos, fallback, available }: { initial: MixItem[]; photos: string[]; fallback: Material; available: Available }) {
@@ -136,6 +172,7 @@ export default function Reel({ initial, photos, fallback, available }: { initial
   const [filter, setFilter] = useState<Filter>("alle");
   const [generation, setGeneration] = useState(0);
   const [muted, setMuted] = useState(true);
+  const forceMute = useCallback(() => setMuted(true), []);
   const filterRef = useRef<Filter>("alle");
   const [active, setActive] = useState(-1); // -1 = introkortet
   const [seen, setSeen] = useState(0);
@@ -303,7 +340,7 @@ export default function Reel({ initial, photos, fallback, available }: { initial
             const near = Math.abs(index - active) <= 1;
             return (
               <section key={key} data-index={index} className={`${styles.slide} ${styles.media}`} onClick={() => tap(item)} aria-roledescription="kort" aria-label={`${index + 1}: Video`}>
-                {near ? <MuxVideo playbackId={item.playbackId} active={index === active} muted={muted} /> : <img src={muxPoster(item.playbackId)} alt="" className={styles.mediaImg} loading="lazy" />}
+                {near ? <MuxVideo playbackId={item.playbackId} active={index === active} muted={muted} onForcedMute={forceMute} /> : <img src={muxPoster(item.playbackId)} alt="" className={styles.mediaImg} loading="lazy" />}
                 <Caption item={item} />
                 {burst > 0 && index === active && <img key={burst} src="/ak/bomaerke-creme.svg" alt="" className={styles.burst} />}
               </section>
@@ -358,9 +395,8 @@ export default function Reel({ initial, photos, fallback, available }: { initial
 
       <nav className={styles.filters} aria-label="Vis kun">
         {FILTERS.filter(item => item.id === "alle" || item.id === "citater" || available[item.id]).map(item => (
-          <button key={item.id} type="button" className={styles.filterButton} aria-pressed={filter === item.id} onClick={() => void choose(item.id)}>
+          <button key={item.id} type="button" className={styles.filterButton} aria-pressed={filter === item.id} aria-label={item.label} title={item.label} onClick={() => void choose(item.id)}>
             <Icon name={item.id} />
-            <span>{item.label}</span>
           </button>
         ))}
       </nav>
