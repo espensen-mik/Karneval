@@ -117,7 +117,7 @@
 .hint {
   position: absolute;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(86px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   animation: bob 1.6s ease-in-out infinite;
 }
@@ -191,7 +191,7 @@
 .caption {
   position: relative;
   z-index: 1;
-  padding: 0 84px calc(100px + env(safe-area-inset-bottom)) 20px;
+  padding: 0 84px calc(90px + env(safe-area-inset-bottom)) 20px;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 14px rgba(0, 0, 0, 0.45);
 }
@@ -207,8 +207,8 @@
   bottom: calc(14px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
-  gap: 2px;
-  padding: 5px;
+  gap: 4px;
+  padding: 4px;
   border-radius: 999px;
   background: rgba(87, 11, 17, 0.88);
   -webkit-backdrop-filter: blur(10px);
@@ -217,31 +217,45 @@
 }
 .filterButton {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  min-width: 56px;
-  min-height: 48px;
-  padding: 5px 8px 4px;
+  justify-content: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--ak-creme);
   cursor: pointer;
-  font: 700 10.5px/1 "AK Funnel Sans", Arial, sans-serif;
-  letter-spacing: 0.02em;
 }
 .filterButton svg { width: 22px; height: 22px; }
 .filterButton[aria-pressed="true"] { background: var(--ak-creme); color: var(--ak-bordeaux); }
 .filterButton:focus-visible { outline: 2px solid var(--ak-creme); outline-offset: 2px; }
-@media (max-width: 350px) { .filterButton { min-width: 48px; padding: 5px 5px 4px; } }
+
+/* Afspil-knap, hvis telefonen blokerer automatisk afspilning */
+.playButton {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+}
 
 /* Højre-rail: ligger fast og virker på det aktive kort */
 .rail {
   position: fixed;
   z-index: 5;
   right: max(12px, calc((100vw - var(--col)) / 2 + 12px));
-  bottom: calc(104px + env(safe-area-inset-bottom));
+  bottom: calc(94px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 14px;
