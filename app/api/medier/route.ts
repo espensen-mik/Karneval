@@ -10,7 +10,8 @@ import { deleteMuxAsset, cancelMuxUpload, muxConfigured, readMuxAsset, readMuxUp
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: noStore });
-const blobReady = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+// Vercel Blob: enten en read-write-nøgle eller (nyere forbindelser) OIDC med BLOB_STORE_ID.
+const blobReady = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 // En video, der stadig behandles hos Mux, slås op og opdateres, når den er klar.
 async function refreshVideo(row: MediaRow): Promise<MediaRow> {
