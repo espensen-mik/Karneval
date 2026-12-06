@@ -61,7 +61,7 @@ export default function CarnivalSlot({ initial, total, fallback }: { initial: Ma
             {reel.map((item, index) => <li key={`${item.id}-${index}`} className={styles.reelRow}>{item.text}</li>)}
           </ol>
         </div>
-        <p className={styles.slotBy} aria-live="polite">{result ? `– ${result.name}` : "…"}</p>
+        <p className={styles.slotBy} aria-live="polite">{result ? (result.name ? `– ${result.name}` : "") : "…"}</p>
         <button type="button" className={styles.bigButton} onClick={() => void spin()} disabled={animating}>{animating ? "Snurrer…" : "Træk i håndtaget"}</button>
         {drawn.length > 0 && (
           <ul className={styles.drawn} aria-label="Dine tidligere træk">

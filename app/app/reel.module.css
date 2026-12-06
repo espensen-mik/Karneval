@@ -132,7 +132,7 @@
 }
 .bordeaux .topic, .photoDark .topic { background: var(--ak-roed); color: var(--ak-creme); }
 .creme .topic { background: var(--ak-roed); color: var(--ak-creme); }
-.quote { margin: 0; font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+.quote { margin: 0; font-weight: 600; line-height: 1.25; text-wrap: pretty; max-width: 100%; }
 .quote::before {
   content: "“";
   display: block;
@@ -150,7 +150,7 @@
 .sm { font-size: 19px; line-height: 1.35; }
 .name { margin: 0; font-size: 16px; font-weight: 700; }
 /* Korte citater råbes i Anton */
-.shout { font-family: "AK Anton", Impact, sans-serif; font-weight: 400; font-size: clamp(40px, 11.5vw, 56px); line-height: 1.32; text-transform: uppercase; overflow-wrap: anywhere; }
+.shout { font-family: "AK Anton", Impact, sans-serif; font-weight: 400; font-size: clamp(40px, 11.5vw, 56px); line-height: 1.32; text-transform: uppercase; }
 .shout::before { font-size: 1.6em; height: 0.45em; }
 
 /* Foto-kort: citatet i et rødt felt over billedet */
@@ -173,7 +173,7 @@
   text-transform: uppercase;
 }
 .karnevalLead { font-size: 30px; opacity: 0.85; }
-.karnevalShout { font-size: clamp(54px, 15vw, 76px); line-height: 1.32; overflow-wrap: anywhere; }
+.karnevalShout { font-size: clamp(54px, 15vw, 76px); line-height: 1.32; }
 .creme .karnevalShout { color: var(--ak-roed); }
 .karnevalSentence { margin: 0; font-size: 30px; line-height: 1.25; font-weight: 700; }
 .karneval .name { margin-top: 18px; }

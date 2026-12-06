@@ -11,7 +11,7 @@ export const TOPICS: { id: Topic; label: string }[] = [
   { id: "community", label: "Fællesskabet" },
   { id: "invitation", label: "Tag med!" },
   { id: "traditions", label: "Traditioner" },
-  { id: "citat", label: "Citatbanken" },
+  { id: "citat", label: "Fortællinger" },
 ];
 
 const SURVEY_TOPICS: Topic[] = ["memory", "difference", "community", "invitation", "traditions"];

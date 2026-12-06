@@ -31,19 +31,34 @@ function assignLooks(items: MixItem[]) {
   return out;
 }
 
-// Skalerer citatet (eller "Karneval er…"-teksten) ned i trin, til indholdet passer i kortet.
+// Skalerer citatet (eller "Karneval er…"-teksten) ned i trin, til indholdet passer i kortet,
+// og til det længste ord kan stå på én linje. Er et ord så langt, at teksten skulle under 65 % af
+// sin størrelse, deles ordet i stedet med bindestreg efter danske orddelingsregler.
+// Ord knækkes kun midt i, hvis intet andet hjælper.
+const MIN_FONT = 16;
 function fitSlide(slide: HTMLElement) {
   const content = slide.querySelector<HTMLElement>("[data-fit-box]");
   const text = slide.querySelector<HTMLElement>("[data-fit-text]");
   if (!content || !text) return;
   text.style.fontSize = "";
+  text.style.overflowWrap = "normal";
+  text.style.hyphens = "manual";
   const style = getComputedStyle(slide);
   const room = () => slide.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  let size = parseFloat(getComputedStyle(text).fontSize);
-  for (let step = 0; step < 30 && content.offsetHeight > room() && size > 16; step++) {
-    size = Math.max(16, size * 0.92);
-    text.style.fontSize = `${size}px`;
-  }
+  const wordTooWide = () => text.scrollWidth > text.clientWidth + 1;
+  const tooTall = () => content.offsetHeight > room();
+  const start = parseFloat(getComputedStyle(text).fontSize);
+  let size = start;
+  const shrink = (floor: number, test: () => boolean) => {
+    for (let step = 0; step < 60 && test() && size > floor; step++) {
+      size = Math.max(floor, size * 0.95);
+      text.style.fontSize = `${size}px`;
+    }
+  };
+  shrink(Math.max(MIN_FONT, start * 0.65), () => tooTall() || wordTooWide());
+  if (wordTooWide()) text.style.hyphens = "auto";
+  shrink(MIN_FONT, () => tooTall() || wordTooWide());
+  if (wordTooWide()) text.style.overflowWrap = "anywhere";
 }
 
 function Icon({ name }: { name: "heart" | "share" | "down" | "close" }) {
@@ -148,7 +163,7 @@ export default function Reel({ initial, photos, fallback }: { initial: MixItem[]
   const share = async (item?: Saved) => {
     if (!item) return;
     const text = item.kind === "karneval" ? `Aalborg Karneval er… ${item.text}` : `“${item.text}”`;
-    const payload = { title: "Sjælen af Aalborg Karneval", text: `${text} – ${item.name}`, url: window.location.origin + window.location.pathname };
+    const payload = { title: "Sjælen af Aalborg Karneval", text: item.name ? `${text} – ${item.name}` : text, url: window.location.origin + window.location.pathname };
     try {
       if (navigator.share) await navigator.share(payload);
       else { await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`); flash("Kopieret"); }
@@ -200,7 +215,7 @@ export default function Reel({ initial, photos, fallback }: { initial: MixItem[]
                     <blockquote className={`${styles.quote} ${shout ? styles.shout : sizeClass(item.text)}`} data-fit-text>{item.text}</blockquote>
                   </>
                 )}
-                <p className={styles.name}>{item.name}</p>
+                {item.name && <p className={styles.name}>{item.name}</p>}
               </div>
               {burst > 0 && index === active && <img key={burst} src="/ak/bomaerke-creme.svg" alt="" className={styles.burst} />}
             </section>

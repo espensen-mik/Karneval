@@ -86,7 +86,7 @@ export const chapters = [
   },
 ];
 
-// Korte udtryk hentet fra citater i citatbanken (fallback til "Karneval er…").
+// Korte udtryk hentet fra citater i citatbanken (fallback til "Karneval er…"). Vises uden afsender.
 export const carnivalIs = [
   "indbegrebet af livsglæde",
   "en kæmpe hyldest til livet",
@@ -96,4 +96,4 @@ export const carnivalIs = [
   "alle på lige fod",
 ];
 
-export const fallbackCarnival: MaterialItem[] = carnivalIs.map((text, index) => ({ id: `f${index}`, text, name: "Fra citatbanken", topic: "citat" }));
+export const fallbackCarnival: MaterialItem[] = carnivalIs.map((text, index) => ({ id: `f${index}`, text, name: "", topic: "citat" }));
