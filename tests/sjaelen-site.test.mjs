@@ -72,12 +72,15 @@ test('media keeps only published, ready photos, videos and facts', () => {
   const media = buildMedia([
     { id: 'a', kind: 'photo', blob_url: 'https://x.public.blob.vercel-storage.com/a.jpg', caption: 'Paraden', status: 'ready', published: true },
     { id: 'b', kind: 'photo', blob_url: 'javascript:alert(1)', status: 'ready', published: true },
-    { id: 'c', kind: 'video', mux_playback_id: 'abcDEF1234567890', status: 'ready', published: true },
+    { id: 'c', kind: 'video', mux_playback_id: 'abcDEF1234567890', caption: ' Optoget drejer om hjørnet ', credit: 'Mikael', status: 'ready', published: true },
     { id: 'd', kind: 'video', mux_playback_id: null, status: 'processing', published: true },
     { id: 'e', kind: 'photo', blob_url: 'https://x.public.blob.vercel-storage.com/e.jpg', status: 'ready', published: false },
   ], [{ id: 'f', fact_text: 'Det første karneval var i 1983', source: '' }, { id: 'g', fact_text: '  ' }]);
   assert.deepEqual(media.photos.map(p => p.id), ['a']);
   assert.deepEqual(media.videos.map(v => v.playbackId), ['abcDEF1234567890']);
+  assert.deepEqual(media.videos.map(v => [v.caption, v.credit]), [['Optoget drejer om hjørnet', 'Mikael']]);
+  const [videoCard] = mix({ voices: [], carnival: [], ...media }, 1, Math.random, 'video');
+  assert.equal(videoCard.text, 'Optoget drejer om hjørnet');
   assert.deepEqual(media.facts.map(f => f.text), ['Det første karneval var i 1983']);
   assert.deepEqual(Object.keys(media.photoUrls), ['a']);
 });

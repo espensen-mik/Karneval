@@ -91,10 +91,6 @@ export async function PATCH(request: NextRequest) {
     Object.assign(patch, texts.value);
   }
   try {
-    const current: MediaRow[] = await (await dbRequest(`media_items?id=eq.${body.id}&select=kind`)).json();
-    if (!current[0]) return fail("Fandt ikke billedet eller videoen.", 404);
-    // Videoer har ingen tekst i appen.
-    if (current[0].kind === "video") { delete patch.caption; delete patch.alt_text; }
     const row = await save(body.id, patch);
     return row ? NextResponse.json(row, { headers: noStore }) : fail("Fandt ikke billedet eller videoen.", 404);
   } catch {

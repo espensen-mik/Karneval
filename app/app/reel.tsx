@@ -92,6 +92,17 @@ function Icon({ name }: { name: IconName }) {
   return <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
 
+// Billed- eller videotekst nederst på kortet, som i reels.
+function Caption({ item }: { item: MixItem }) {
+  if (!item.text && !item.name) return null;
+  return (
+    <div className={styles.caption}>
+      {item.text && <p>{item.text}</p>}
+      {item.name && <span>{item.kind === "video" ? "Video" : "Foto"}: {item.name}</span>}
+    </div>
+  );
+}
+
 // Video fra Mux. Safari afspiller HLS selv; andre browsere får hls.js, som først hentes, når der er en video.
 function MuxVideo({ playbackId, active, muted }: { playbackId: string; active: boolean; muted: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -235,7 +246,7 @@ export default function Reel({ initial, photos, fallback, available }: { initial
     const text = item.kind === "karneval" ? `Aalborg Karneval er… ${item.text}`
       : item.kind === "fact" ? item.text
       : item.kind === "photo" ? item.text || "Et billede fra Aalborg Karneval"
-      : item.kind === "video" ? "En video fra Aalborg Karneval"
+      : item.kind === "video" ? item.text || "En video fra Aalborg Karneval"
       : `“${item.text}”`;
     const payload = { title: "Sjælen af Aalborg Karneval", text: item.name ? `${text} – ${item.name}` : text, url: window.location.origin + window.location.pathname };
     try {
@@ -283,12 +294,7 @@ export default function Reel({ initial, photos, fallback, available }: { initial
               <section key={key} data-index={index} className={`${styles.slide} ${styles.media}`} onClick={() => tap(item)} aria-roledescription="kort" aria-label={`${index + 1}: Billede`}>
                 {/* Fotos er skaleret ned ved upload, så de vises direkte uden billedoptimering. */}
                 <img src={item.image} alt={item.alt || item.text} className={styles.mediaImg} loading={index < 2 ? "eager" : "lazy"} decoding="async" />
-                {(item.text || item.name) && (
-                  <div className={styles.caption}>
-                    {item.text && <p>{item.text}</p>}
-                    {item.name && <span>Foto: {item.name}</span>}
-                  </div>
-                )}
+                <Caption item={item} />
                 {burst > 0 && index === active && <img key={burst} src="/ak/bomaerke-creme.svg" alt="" className={styles.burst} />}
               </section>
             );
@@ -298,6 +304,7 @@ export default function Reel({ initial, photos, fallback, available }: { initial
             return (
               <section key={key} data-index={index} className={`${styles.slide} ${styles.media}`} onClick={() => tap(item)} aria-roledescription="kort" aria-label={`${index + 1}: Video`}>
                 {near ? <MuxVideo playbackId={item.playbackId} active={index === active} muted={muted} /> : <img src={muxPoster(item.playbackId)} alt="" className={styles.mediaImg} loading="lazy" />}
+                <Caption item={item} />
                 {burst > 0 && index === active && <img key={burst} src="/ak/bomaerke-creme.svg" alt="" className={styles.burst} />}
               </section>
             );

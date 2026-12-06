@@ -5,7 +5,7 @@ export type Topic = "invitation" | "difference" | "traditions" | "memory" | "com
 // photo: et foto koblet på citatet i citatbanken (valgfrit).
 export type MaterialItem = { id: string; text: string; name: string; topic: Topic; photo?: string };
 export type PhotoItem = { id: string; url: string; caption: string; alt: string; credit: string };
-export type VideoItem = { id: string; playbackId: string };
+export type VideoItem = { id: string; playbackId: string; caption?: string; credit?: string };
 export type FactItem = { id: string; text: string; source: string };
 export type Material = { voices: MaterialItem[]; carnival: MaterialItem[]; photos?: PhotoItem[]; videos?: VideoItem[]; facts?: FactItem[] };
 
@@ -135,7 +135,7 @@ export function buildMedia(mediaRows: unknown, factRows: unknown) {
       photos.push({ id: row.id, url, caption: clean(row.caption), alt: clean(row.alt_text) || clean(row.caption), credit: clean(row.credit) });
     } else if (row.kind === "video") {
       const playbackId = muxId(row.mux_playback_id);
-      if (playbackId) videos.push({ id: row.id, playbackId });
+      if (playbackId) videos.push({ id: row.id, playbackId, caption: clean(row.caption), credit: clean(row.credit) });
     }
   }
   const facts: FactItem[] = [];
@@ -158,7 +158,7 @@ export type MixItem = MaterialItem & {
 };
 
 const photoCard = (item: PhotoItem): MixItem => ({ kind: "photo", id: `p-${item.id}`, text: item.caption, name: item.credit, topic: "citat", image: item.url, alt: item.alt });
-const videoCard = (item: VideoItem): MixItem => ({ kind: "video", id: `m-${item.id}`, text: "", name: "", topic: "citat", playbackId: item.playbackId });
+const videoCard = (item: VideoItem): MixItem => ({ kind: "video", id: `m-${item.id}`, text: item.caption ?? "", name: item.credit ?? "", topic: "citat", playbackId: item.playbackId });
 const factCard = (item: FactItem): MixItem => ({ kind: "fact", id: `f-${item.id}`, text: item.text, name: "", topic: "citat", source: item.source });
 
 // Citater og "Karneval er…": cirka hver fjerde er et "Karneval er…"-udsagn.

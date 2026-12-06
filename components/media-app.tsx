@@ -156,7 +156,7 @@ export default function MediaApp() {
         <div>
           <div className="eyebrow">TIL APPEN</div>
           <h1>Billeder & video<span className="title-period">.</span></h1>
-          <p>Fotos med en kort billedtekst og videoer uden tekst. Det, der er markeret &quot;Vises i appen&quot;, kommer med i /app.</p>
+          <p>Fotos og videoer med en kort tekst, som vises nederst i appen. Det, der er markeret &quot;Vises i appen&quot;, kommer med i /app.</p>
         </div>
         {canEdit && (
           <div className="media-actions">
@@ -206,20 +206,20 @@ export default function MediaApp() {
                   const data = new FormData(event.currentTarget);
                   if (await patch(item.id, { caption: data.get("caption"), alt_text: data.get("alt_text"), credit: data.get("credit") })) setEditing(null);
                 }}>
-                  <label className="form-field">Billedtekst <span>(vises i appen)</span><textarea name="caption" rows={2} maxLength={300} defaultValue={item.caption ?? ""} /></label>
-                  <label className="form-field">Beskrivelse <span>(til skærmlæsere)</span><input name="alt_text" maxLength={300} defaultValue={item.alt_text ?? ""} /></label>
-                  <label className="form-field">Fotograf <span>(valgfrit)</span><input name="credit" maxLength={200} defaultValue={item.credit ?? ""} /></label>
+                  <label className="form-field">{item.kind === "video" ? "Videotekst" : "Billedtekst"} <span>(vises i appen)</span><textarea name="caption" rows={2} maxLength={300} defaultValue={item.caption ?? ""} /></label>
+                  {item.kind === "photo" && <label className="form-field">Beskrivelse <span>(til skærmlæsere)</span><input name="alt_text" maxLength={300} defaultValue={item.alt_text ?? ""} /></label>}
+                  <label className="form-field">{item.kind === "video" ? "Filmet af" : "Fotograf"} <span>(valgfrit)</span><input name="credit" maxLength={200} defaultValue={item.credit ?? ""} /></label>
                   <div className="quote-actions"><button className="quote-action-save" type="submit">Gem</button><button className="quote-action-cancel" type="button" onClick={() => setEditing(null)}>Annuller</button></div>
                 </form>
               ) : (
                 <div className="media-body">
-                  {item.kind === "photo" ? <p className={item.caption ? "media-caption" : "media-caption is-empty"}>{item.caption || "Ingen billedtekst"}</p> : null}
-                  {item.credit && <p className="media-credit">Foto: {item.credit}</p>}
+                  <p className={item.caption ? "media-caption" : "media-caption is-empty"}>{item.caption || (item.kind === "video" ? "Ingen videotekst" : "Ingen billedtekst")}</p>
+                  {item.credit && <p className="media-credit">{item.kind === "video" ? "Video" : "Foto"}: {item.credit}</p>}
                   {canEdit && (
                     <div className="media-row">
                       <label className="media-toggle"><input type="checkbox" checked={item.published} onChange={event => void patch(item.id, { published: event.target.checked })} /> Vises i appen</label>
                       <span className="quote-actions">
-                        {item.kind === "photo" && <button className="quote-action-cancel" type="button" onClick={() => setEditing(item.id)}>Redigér</button>}
+                        <button className="quote-action-cancel" type="button" onClick={() => setEditing(item.id)}>Redigér</button>
                         <button className="quote-action-delete" type="button" onClick={() => void remove(item)}>Slet</button>
                       </span>
                     </div>
