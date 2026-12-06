@@ -17,6 +17,8 @@ const paths = {
   quote: "M4 6h6v7H5c0 3 1 4 3 5M14 6h6v7h-5c0 3 1 4 3 5",
   undo: "M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12",
   check: "m5 12 4 4 10-10",
+  image: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01",
+  info: "M12 8h.01M11 12h1v5h1M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
 } as const;
 
 export type IconName = keyof typeof paths;

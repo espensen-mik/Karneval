@@ -1,5 +1,5 @@
 export const QUOTE_DRAFT_KEY = "sjaelen:quote-draft";
-export type QuoteDraft = { quote_text: string; person_name: string; person_title: string; quote_source: string; survey_answer_key?: string };
+export type QuoteDraft = { quote_text: string; person_name: string; person_title: string; quote_source: string; category?: string; survey_answer_key?: string };
 
 export function surveyQuoteDraft(text: string, firstName: string, age: number, sentence: boolean): QuoteDraft {
   const content = text.trim();
@@ -8,6 +8,8 @@ export function surveyQuoteDraft(text: string, firstName: string, age: number, s
     person_name: `${firstName} (${age})`,
     person_title: "Deltager i spørgeskemaundersøgelse",
     quote_source: "Sjælen af Karneval 2026",
+    // "Karneval er…"-udsagn får deres egen kategori i citatbanken.
+    category: sentence ? "Karneval er…" : "Generel",
   };
 }
 

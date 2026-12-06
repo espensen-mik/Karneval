@@ -97,3 +97,23 @@ export const carnivalIs = [
 ];
 
 export const fallbackCarnival: MaterialItem[] = carnivalIs.map((text, index) => ({ id: `f${index}`, text, name: "", topic: "citat" }));
+
+// Eksempler på foto-, video- og faktakort. Vises kun uden for produktion (preview og lokalt),
+// og kun så længe der ikke er lagt rigtige fotos, videoer eller fakta ind i Sjælen.
+export const showDemoMedia = () => process.env.VERCEL_ENV !== "production";
+
+export function demoMedia() {
+  return {
+    photos: [
+      { id: "demo1", url: "/billeder/54544973470_ecb2d2e3c2_k.jpg", caption: "Eksempel: Tribunen koger, da paraden kommer forbi.", alt: "Kvinde råber af glæde fra en tribune under karnevalsparaden", credit: "" },
+      { id: "demo2", url: "/billeder/55294814841_c655854eda_k.jpg", caption: "Eksempel: Røde fjer i Kildeparken.", alt: "Sambadanser i røde fjer", credit: "" },
+      { id: "demo3", url: "/billeder/55295058904_b5a82108bb_k.jpg", caption: "", alt: "To kvinder danser på gaden", credit: "" },
+    ],
+    // Mux' eget offentlige testklip, så videokortet kan ses før der er uploadet rigtige videoer.
+    videos: [{ id: "demo-video", playbackId: "EcHgOK9coz5K4rjSwOkoE7Y7O01201YMIC200RI6lNxnhs" }],
+    facts: [
+      { id: "demo-f1", text: "Eksempel: Det første Karneval i Aalborg fandt sted i 1983. Her deltog ca. 5.000.", source: "Eksempel på kilde" },
+      { id: "demo-f2", text: "Eksempel: Et faktum kan også stå helt uden kilde.", source: "" },
+    ],
+  };
+}
