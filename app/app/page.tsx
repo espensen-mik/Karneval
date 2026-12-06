@@ -11,7 +11,14 @@ export const metadata: Metadata = {
   title: "Sjælen af Aalborg Karneval",
   description: "Swipe dig gennem karnevallets egne ord. Bliv ved. Og ved.",
   robots: { index: false, follow: false },
+  applicationName: "Sjælen",
   appleWebApp: { capable: true, title: "Sjælen", statusBarStyle: "black-translucent" },
+  // Gælder kun /app: når siden gemmes på hjemmeskærmen, hedder den "Sjælen" og får Karneval-ikonet.
+  manifest: "/ak/app/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/ak/app/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/ak/app/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {

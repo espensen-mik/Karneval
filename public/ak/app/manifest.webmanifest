@@ -1,0 +1,18 @@
+{
+  "name": "Sjælen",
+  "short_name": "Sjælen",
+  "description": "Swipe dig gennem karnevallets egne ord.",
+  "id": "/app",
+  "start_url": "/app",
+  "scope": "/app",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff0000",
+  "theme_color": "#ff0000",
+  "lang": "da",
+  "icons": [
+    { "src": "/ak/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ak/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/ak/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
